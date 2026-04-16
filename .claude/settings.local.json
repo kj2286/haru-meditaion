@@ -1,0 +1,8 @@
+{
+  "permissions": {
+    "allow": [
+      "mcp__d9eab082-a26d-4e97-99f5-cb42bb972e29__get_design_context",
+      "Bash(npx create-next-app@latest . --typescript --tailwind --app --no-src-dir --import-alias \"@/*\" --use-npm --no-eslint --no-turbopack --yes)"
+    ]
+  }
+}
