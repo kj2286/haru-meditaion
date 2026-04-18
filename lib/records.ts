@@ -127,7 +127,7 @@ export const SEED_RECORDS: SessionRecord[] = [
     date: "2026-04-05",
     day: "2주 전",
     title: "산책 후 정리",
-    duration: "5분",
+    duration: "17분",
     startTime: "16:52",
     overall: 69,
     comfort: 72,

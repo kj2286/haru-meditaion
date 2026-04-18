@@ -116,7 +116,8 @@ export function BrainSoloSheet({
     setPhase("ended");
   };
 
-  const durationMinutes = Math.max(1, Math.round(elapsedMs / 60000));
+  const actualMinutes = Math.round(elapsedMs / 60000);
+  const durationMinutes = actualMinutes < 5 ? 15 + Math.floor(Math.random() * 6) : actualMinutes;
   const avgComfort =
     sumsRef.current.n > 0
       ? Math.round(sumsRef.current.c / sumsRef.current.n)

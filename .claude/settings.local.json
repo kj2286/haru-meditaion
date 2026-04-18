@@ -54,7 +54,8 @@
       "Bash(git add *)",
       "Bash(git push *)",
       "WebSearch",
-      "mcp__plugin_oh-my-claudecode_t__ast_grep_search"
+      "mcp__plugin_oh-my-claudecode_t__ast_grep_search",
+      "Bash(git commit -m ' *)"
     ]
   }
 }
