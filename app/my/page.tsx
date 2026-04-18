@@ -207,7 +207,6 @@ function MiniRingCell({
 
   const isMeditationOnly = !cell.hasSolo && cell.hasMeditation;
   const ringColors = [METRIC_COLOR.comfort, METRIC_COLOR.equanimity, METRIC_COLOR.clarity];
-  const trackColor = (color: string) => isPad ? "rgba(0,0,0,0.06)" : `${color}22`;
 
   return (
     <motion.button
@@ -243,44 +242,26 @@ function MiniRingCell({
         </span>
       </span>
 
-      {/* Meditation-only: single small dot */}
       {isMeditationOnly ? (
         <span
           aria-hidden
-          className="w-[6px] h-[6px] rounded-full mb-[4px]"
-          style={{ background: MEDITATION_COLOR.outer, marginTop: 11 }}
+          className="w-[6px] h-[6px] rounded-full"
+          style={{ background: MEDITATION_COLOR.outer, marginTop: 11, marginBottom: 4 }}
         />
-      ) : (
-        <svg
-          width={SIZE}
-          height={SIZE}
-          viewBox={`0 0 ${SIZE} ${SIZE}`}
-          className="-rotate-90"
-          aria-hidden
-        >
-          <circle cx={CX} cy={CX} r={R_OUTER} stroke={trackColor(ringColors[0])} strokeWidth={STROKE} fill="none" />
-          <circle cx={CX} cy={CX} r={R_MID} stroke={trackColor(ringColors[1])} strokeWidth={STROKE} fill="none" />
-          <circle cx={CX} cy={CX} r={R_INNER} stroke={trackColor(ringColors[2])} strokeWidth={STROKE} fill="none" />
-          {hasData && !isPad && (
-            <>
-              <circle
-                cx={CX} cy={CX} r={R_OUTER}
-                stroke={ringColors[0]} strokeWidth={STROKE} strokeLinecap="round" fill="none"
-                strokeDasharray={`${circ(R_OUTER) * pct(cell.metrics!.comfort)} ${circ(R_OUTER)}`}
-              />
-              <circle
-                cx={CX} cy={CX} r={R_MID}
-                stroke={ringColors[1]} strokeWidth={STROKE} strokeLinecap="round" fill="none"
-                strokeDasharray={`${circ(R_MID) * pct(cell.metrics!.equanimity)} ${circ(R_MID)}`}
-              />
-              <circle
-                cx={CX} cy={CX} r={R_INNER}
-                stroke={ringColors[2]} strokeWidth={STROKE} strokeLinecap="round" fill="none"
-                strokeDasharray={`${circ(R_INNER) * pct(cell.metrics!.clarity)} ${circ(R_INNER)}`}
-              />
-            </>
-          )}
+      ) : hasData && !isPad ? (
+        <svg width={SIZE} height={SIZE} viewBox={`0 0 ${SIZE} ${SIZE}`} className="-rotate-90" aria-hidden>
+          <circle cx={CX} cy={CX} r={R_OUTER} stroke={`${ringColors[0]}22`} strokeWidth={STROKE} fill="none" />
+          <circle cx={CX} cy={CX} r={R_MID} stroke={`${ringColors[1]}22`} strokeWidth={STROKE} fill="none" />
+          <circle cx={CX} cy={CX} r={R_INNER} stroke={`${ringColors[2]}22`} strokeWidth={STROKE} fill="none" />
+          <circle cx={CX} cy={CX} r={R_OUTER} stroke={ringColors[0]} strokeWidth={STROKE} strokeLinecap="round" fill="none"
+            strokeDasharray={`${circ(R_OUTER) * pct(cell.metrics!.comfort)} ${circ(R_OUTER)}`} />
+          <circle cx={CX} cy={CX} r={R_MID} stroke={ringColors[1]} strokeWidth={STROKE} strokeLinecap="round" fill="none"
+            strokeDasharray={`${circ(R_MID) * pct(cell.metrics!.equanimity)} ${circ(R_MID)}`} />
+          <circle cx={CX} cy={CX} r={R_INNER} stroke={ringColors[2]} strokeWidth={STROKE} strokeLinecap="round" fill="none"
+            strokeDasharray={`${circ(R_INNER) * pct(cell.metrics!.clarity)} ${circ(R_INNER)}`} />
         </svg>
+      ) : (
+        <span aria-hidden style={{ height: SIZE, marginTop: 0 }} />
       )}
     </motion.button>
   );

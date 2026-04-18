@@ -186,7 +186,7 @@ function DemoMenuButton({
       whileHover={{ scale: 1.04 }}
       transition={softSpring}
       aria-label="데모 메뉴"
-      className="absolute right-[54px] top-[60px] z-40 flex items-center gap-[5px] h-[26px] pl-[9px] pr-[8px] rounded-full"
+      className="absolute right-[54px] top-[60px] z-40 flex items-center gap-[5px] h-[26px] pl-[9px] pr-[8px] rounded-full pointer-events-auto"
       style={{
         background: active
           ? "linear-gradient(135deg, rgba(166,150,242,0.4) 0%, rgba(166,150,242,0.2) 100%)"
@@ -240,7 +240,7 @@ function DemoMenu({
             exit={{ opacity: 0 }}
             transition={{ duration: 0.15 }}
             onClick={onClose}
-            className="fixed inset-0 z-30"
+            className="fixed inset-0 z-30 pointer-events-auto"
           />
           <motion.div
             key="menu"
@@ -248,7 +248,7 @@ function DemoMenu({
             animate={{ opacity: 1, y: 0, scale: 1 }}
             exit={{ opacity: 0, y: -6, scale: 0.95 }}
             transition={{ duration: 0.22, ease }}
-            className="absolute right-[20px] top-[96px] z-40 w-[208px] rounded-[16px] overflow-hidden"
+            className="absolute right-[20px] top-[96px] z-40 w-[208px] rounded-[16px] overflow-hidden pointer-events-auto"
             style={{
               background:
                 "linear-gradient(180deg, rgba(40,37,52,0.96) 0%, rgba(26,23,38,0.96) 100%)",
