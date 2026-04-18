@@ -1,5 +1,6 @@
 "use client";
 
+import { useRouter } from "next/navigation";
 import { motion, AnimatePresence } from "motion/react";
 import { ease, softSpring } from "@/lib/motion";
 
@@ -12,6 +13,7 @@ export function BrainPurchaseSheet({
   onClose: () => void;
   onPurchase: () => void;
 }) {
+  const router = useRouter();
   return (
     <AnimatePresence>
       {open && (
@@ -23,7 +25,7 @@ export function BrainPurchaseSheet({
             exit={{ opacity: 0, transition: { duration: 0.25 } }}
             transition={{ duration: 0.3, ease }}
             onClick={onClose}
-            className="fixed inset-0 bg-black/55 backdrop-blur-[2px] z-40"
+            className="fixed inset-0 bg-black/55 backdrop-blur-[2px] z-40 pointer-events-auto"
           />
           <motion.div
             key="sheet"
@@ -31,7 +33,7 @@ export function BrainPurchaseSheet({
             animate={{ y: 0 }}
             exit={{ y: -600, transition: { duration: 0.4, ease } }}
             transition={{ ...softSpring, stiffness: 260, damping: 30 }}
-            className="fixed top-0 left-1/2 -translate-x-1/2 w-full max-w-[375px] z-50"
+            className="fixed top-0 left-1/2 -translate-x-1/2 w-full max-w-[375px] z-50 pointer-events-auto"
           >
             <div
               className="relative overflow-hidden rounded-b-[32px] pt-[56px] pb-[28px] px-[24px]"
@@ -151,7 +153,7 @@ export function BrainPurchaseSheet({
                   나중에
                 </motion.button>
                 <motion.button
-                  onClick={onPurchase}
+                  onClick={() => { onPurchase(); router.push("/purchase"); }}
                   whileTap={{ scale: 0.97 }}
                   className="flex-[1.4] h-[48px] rounded-full font-semibold text-[14px] text-black bg-white"
                 >

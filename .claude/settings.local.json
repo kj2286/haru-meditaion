@@ -55,7 +55,13 @@
       "Bash(git push *)",
       "WebSearch",
       "mcp__plugin_oh-my-claudecode_t__ast_grep_search",
-      "Bash(git commit -m ' *)"
+      "Bash(git commit -m ' *)",
+      "mcp__plugin_oh-my-claudecode_t__lsp_diagnostics",
+      "Bash(node -e \"const p = require\\('./node_modules/next/package.json'\\); console.log\\(p.version\\)\")",
+      "Bash(python3 -c \"import json,sys; d=json.load\\(sys.stdin\\); print\\(d['version']\\)\")",
+      "Bash(node_modules/.bin/tsc --noEmit)",
+      "Bash(node_modules/.bin/next build *)",
+      "Bash(NODE_PATH=/Users/kyoungsukim/Desktop/claude/haru/node_modules /Users/kyoungsukim/Desktop/claude/haru/node_modules/.bin/next build)"
     ]
   }
 }
