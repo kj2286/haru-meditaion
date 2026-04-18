@@ -1,6 +1,6 @@
 "use client";
 
-import { use, useEffect, useMemo, useState } from "react";
+import { use, useEffect, useMemo, useRef, useState } from "react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { motion } from "motion/react";
@@ -15,7 +15,6 @@ import {
   ease,
   fadeSlideUp,
   iconPress,
-  softSpring,
   staggerContainer,
 } from "@/lib/motion";
 
@@ -33,12 +32,25 @@ const MOOD_COPY = {
   steady: { label: "유지", color: "#7cd8ff" },
 } as const;
 
-/**
- * Solo session analysis report — opened when the user taps a solo tile
- * in `/my/day/[date]`. Surfaces the saved averages as a full-page report
- * (not a modal) with a synthesized Mind·Body trend, axis breakdowns, and
- * the user's note.
- */
+/** Deterministic synthesis — no Math.random so values are stable across renders. */
+export function synthesizeMetricSeries(
+  target: number,
+  minutes: number,
+  offset: number,
+): number[] {
+  const n = minutes + 1;
+  const start = Math.max(28, target - 18 - ((offset * 4) % 10));
+  return Array.from({ length: n }, (_, i) => {
+    if (i === n - 1) return target;
+    const t = i / Math.max(1, n - 1);
+    const e = 1 - Math.pow(1 - t, 2.0);
+    const noise =
+      Math.sin(i * 1.1 + offset) * 3.5 +
+      Math.sin(i * 2.3 + offset * 1.7) * 1.5;
+    return Math.round(Math.max(20, Math.min(100, start + (target - start) * e + noise)));
+  });
+}
+
 export default function SoloReportPage({
   params,
 }: {
@@ -104,9 +116,7 @@ export default function SoloReportPage({
 
       {!record ? (
         <div className="relative z-10 px-[20px] pt-[60px] text-center">
-          <p className="text-[14px] text-white/55">
-            기록을 찾을 수 없어요.
-          </p>
+          <p className="text-[14px] text-white/55">기록을 찾을 수 없어요.</p>
           <Link
             href="/my/records"
             className="inline-block mt-[14px] text-[13px] text-[#c8bcff]"
@@ -133,6 +143,7 @@ export default function SoloReportPage({
             </p>
           </motion.div>
 
+          {/* Overall score */}
           <motion.div
             variants={fadeSlideUp}
             className="mt-[22px] rounded-[24px] p-[22px] relative overflow-hidden"
@@ -151,9 +162,7 @@ export default function SoloReportPage({
                   <span className="text-[46px] font-bold text-white leading-none tabular-nums tracking-[-1.2px]">
                     {record.overall}
                   </span>
-                  <span className="text-[16px] text-white/55 mb-[6px]">
-                    점
-                  </span>
+                  <span className="text-[16px] text-white/55 mb-[6px]">점</span>
                 </div>
               </div>
               <MoodBadge mood={record.mood} />
@@ -163,41 +172,7 @@ export default function SoloReportPage({
             </p>
           </motion.div>
 
-          <motion.div
-            variants={fadeSlideUp}
-            className="mt-[16px] rounded-[20px] p-[20px]"
-            style={{
-              background: "rgba(255,255,255,0.04)",
-              border: "1px solid rgba(255,255,255,0.06)",
-            }}
-          >
-            <div className="flex items-baseline justify-between">
-              <span className="text-[13px] font-semibold text-white tracking-[-0.1px]">
-                3지표 평균
-              </span>
-              <span className="text-[11px] text-white/45">
-                100점 기준
-              </span>
-            </div>
-            <div className="mt-[14px] flex items-stretch gap-[10px]">
-              <MetricPill
-                label="편안함"
-                value={record.comfort}
-                color={METRIC_COLOR.comfort}
-              />
-              <MetricPill
-                label="평정심"
-                value={record.equanimity}
-                color={METRIC_COLOR.equanimity}
-              />
-              <MetricPill
-                label="명료함"
-                value={record.clarity}
-                color={METRIC_COLOR.clarity}
-              />
-            </div>
-          </motion.div>
-
+          {/* Mind·Body 변화 — interactive multi-line chart */}
           <motion.div
             variants={fadeSlideUp}
             className="mt-[16px] rounded-[20px] p-[20px]"
@@ -206,23 +181,27 @@ export default function SoloReportPage({
               border: "1px solid rgba(255,255,255,0.05)",
             }}
           >
-            <div className="flex items-baseline justify-between mb-[10px]">
+            <div className="flex items-center justify-between mb-[12px]">
               <span className="text-[13px] font-semibold text-white tracking-[-0.1px]">
                 Mind · Body 변화
               </span>
-              <span className="text-[10px] text-white/40">
-                세션 중 추정
-              </span>
+              <Link
+                href={`/my/solo/${id}/detail`}
+                className="text-[11px] text-[#c8bcff] font-medium flex items-center gap-[2px]"
+              >
+                자세히보기 <span aria-hidden>›</span>
+              </Link>
             </div>
-            <MindBodyChart
-              overall={record.overall}
+            <MindBodyMultiChart
               comfort={record.comfort}
               equanimity={record.equanimity}
               clarity={record.clarity}
               duration={record.duration}
+              id={id}
             />
           </motion.div>
 
+          {/* Note */}
           {record.note && (
             <motion.div
               variants={fadeSlideUp}
@@ -241,215 +220,208 @@ export default function SoloReportPage({
             </motion.div>
           )}
 
-          <motion.div
-            variants={fadeSlideUp}
-            className="mt-[22px] flex gap-[10px]"
-          >
-            <Link
-              href="/my/records"
-              className="flex-1 h-[48px] rounded-[16px] flex items-center justify-center text-[13px] font-medium text-white/80"
-              style={{
-                background: "rgba(255,255,255,0.05)",
-                border: "1px solid rgba(255,255,255,0.08)",
-              }}
-            >
-              전체 기록 보기
-            </Link>
-            <button
-              onClick={() =>
-                window.dispatchEvent(new Event("haru:open-solo"))
-              }
-              className="flex-[1.3] h-[48px] rounded-[16px] flex items-center justify-center gap-[6px] text-[13px] font-semibold text-[#0b0718]"
-              style={{
-                background:
-                  "linear-gradient(135deg, #d6c8ff 0%, #a696f2 100%)",
-                boxShadow: "0 4px 14px rgba(108,72,186,0.3)",
-              }}
-            >
-              <svg width="11" height="11" viewBox="0 0 13 13" aria-hidden>
-                <path d="M3 2 L11 6.5 L3 11 Z" fill="#0b0718" />
-              </svg>
-              다시 측정하기
-            </button>
-          </motion.div>
         </motion.div>
       )}
     </div>
   );
 }
 
-function MoodBadge({
-  mood,
-}: {
-  mood: keyof typeof MOOD_COPY;
-}) {
-  const m = MOOD_COPY[mood] ?? MOOD_COPY.steady;
-  return (
-    <span
-      className="flex items-center gap-[5px] h-[22px] px-[10px] rounded-full"
-      style={{
-        background: `${m.color}1f`,
-        color: m.color,
-      }}
-    >
-      <span
-        aria-hidden
-        className="w-[5px] h-[5px] rounded-full"
-        style={{ background: m.color }}
-      />
-      <span className="text-[11px] font-semibold tracking-[-0.1px]">
-        {m.label}
-      </span>
-    </span>
-  );
-}
+const LINES = [
+  { key: "comfort" as const, label: "편안함", color: METRIC_COLOR.comfort, offset: 1 },
+  { key: "equanimity" as const, label: "평정심", color: METRIC_COLOR.equanimity, offset: 2 },
+  { key: "clarity" as const, label: "명료함", color: METRIC_COLOR.clarity, offset: 3 },
+];
 
-function MetricPill({
-  label,
-  value,
-  color,
-}: {
-  label: string;
-  value: number;
-  color: string;
-}) {
-  return (
-    <div
-      className="flex-1 flex flex-col items-center gap-[8px] py-[14px] rounded-[14px]"
-      style={{
-        background: `${color}14`,
-        border: `1px solid ${color}30`,
-      }}
-    >
-      <span className="text-[11px] text-white/70 tracking-[-0.1px]">
-        {label}
-      </span>
-      <span
-        className="text-[28px] font-bold tabular-nums leading-none tracking-[-0.6px]"
-        style={{ color }}
-      >
-        {value}
-      </span>
-      <div
-        className="w-[72%] h-[3px] rounded-full overflow-hidden"
-        style={{ background: `${color}2f` }}
-      >
-        <motion.div
-          initial={{ width: 0 }}
-          animate={{ width: `${Math.min(100, value)}%` }}
-          transition={{ duration: 0.8, ease, delay: 0.2 }}
-          className="h-full rounded-full"
-          style={{ background: color }}
-        />
-      </div>
-    </div>
-  );
-}
-
-/** Synthesize a smooth 세션 중 추정 line given only the averages + duration. */
-function MindBodyChart({
-  overall,
+function MindBodyMultiChart({
   comfort,
   equanimity,
   clarity,
   duration,
+  id,
 }: {
-  overall: number;
   comfort: number;
   equanimity: number;
   clarity: number;
   duration: string;
+  id: string;
 }) {
-  const minutes = Math.max(1, parseInt(duration, 10) || 1);
-  const points = useMemo(
-    () => synthesize(overall, Math.min(30, Math.max(6, minutes * 3))),
-    [overall, minutes],
+  const minutes = Math.max(3, parseInt(duration, 10) || 5);
+
+  const series = useMemo(
+    () => [
+      synthesizeMetricSeries(comfort, minutes, 1),
+      synthesizeMetricSeries(equanimity, minutes, 2),
+      synthesizeMetricSeries(clarity, minutes, 3),
+    ],
+    [comfort, equanimity, clarity, minutes],
   );
 
-  const width = 319;
-  const height = 128;
-  const padY = 14;
-  const min = Math.max(20, Math.min(...points) - 6);
-  const max = Math.min(100, Math.max(...points) + 6);
-  const range = Math.max(1, max - min);
+  const [scrubIdx, setScrubIdx] = useState<number | null>(null);
+  const svgRef = useRef<SVGSVGElement>(null);
 
-  const pts = points.map((v, i) => ({
-    x: (i / (points.length - 1)) * (width - 10) + 5,
-    y: height - padY - ((v - min) / range) * (height - padY * 2),
-  }));
+  const W = 319, H = 120, padX = 4, padY = 10;
+  const n = series[0].length;
+  const minV = 25, maxV = 100;
 
-  let d = `M ${pts[0].x.toFixed(1)},${pts[0].y.toFixed(1)}`;
-  for (let i = 1; i < pts.length; i++) {
-    const prev = pts[i - 1];
-    const cur = pts[i];
-    const mx = (prev.x + cur.x) / 2;
-    const my = (prev.y + cur.y) / 2;
-    d += ` Q ${prev.x.toFixed(1)},${prev.y.toFixed(1)} ${mx.toFixed(1)},${my.toFixed(1)}`;
-  }
-  d += ` T ${pts[pts.length - 1].x.toFixed(1)},${pts[pts.length - 1].y.toFixed(1)}`;
-  const fill = `${d} L ${pts[pts.length - 1].x},${height} L ${pts[0].x},${height} Z`;
+  const xOf = (i: number) => padX + (i / (n - 1)) * (W - padX * 2);
+  const yOf = (v: number) =>
+    H - padY - ((v - minV) / (maxV - minV)) * (H - padY * 2);
+
+  const makePath = (s: number[]) => {
+    let d = `M ${xOf(0).toFixed(1)},${yOf(s[0]).toFixed(1)}`;
+    for (let i = 1; i < s.length; i++) {
+      const mx = (xOf(i - 1) + xOf(i)) / 2;
+      d += ` C ${mx.toFixed(1)},${yOf(s[i - 1]).toFixed(1)} ${mx.toFixed(1)},${yOf(s[i]).toFixed(1)} ${xOf(i).toFixed(1)},${yOf(s[i]).toFixed(1)}`;
+    }
+    return d;
+  };
+
+  const handlePointer = (e: React.PointerEvent<SVGSVGElement>) => {
+    const rect = e.currentTarget.getBoundingClientRect();
+    const x = (e.clientX - rect.left) * (W / rect.width);
+    const ratio = Math.max(0, Math.min(1, (x - padX) / (W - padX * 2)));
+    setScrubIdx(Math.round(ratio * (n - 1)));
+  };
+
+  // Time axis: show ≤7 labels
+  const labelIdxs = useMemo(() => {
+    if (n <= 8) return Array.from({ length: n }, (_, i) => i);
+    const step = Math.ceil((n - 1) / 6);
+    const idxs: number[] = [];
+    for (let i = 0; i < n; i += step) idxs.push(i);
+    if (idxs[idxs.length - 1] !== n - 1) idxs.push(n - 1);
+    return idxs;
+  }, [n]);
 
   return (
     <div>
+      {/* Scrubber value row — fixed height to prevent layout shift */}
+      <div className="h-[22px] mb-[8px] flex items-center gap-[6px]">
+        {scrubIdx !== null ? (
+          <>
+            <span className="text-[11px] text-white/45 tabular-nums w-[34px]">
+              {scrubIdx}:00
+            </span>
+            {LINES.map((l, li) => (
+              <span
+                key={l.key}
+                className="text-[12px] font-semibold tabular-nums"
+                style={{ color: l.color }}
+              >
+                {series[li][scrubIdx]}
+              </span>
+            ))}
+          </>
+        ) : (
+          <span className="text-[10.5px] text-white/28">
+            터치해서 시간대별 값을 확인하세요
+          </span>
+        )}
+      </div>
+
+      {/* SVG chart */}
       <svg
-        width={width}
-        height={height}
-        viewBox={`0 0 ${width} ${height}`}
-        className="overflow-visible"
+        ref={svgRef}
+        width="100%"
+        height={H}
+        viewBox={`0 0 ${W} ${H}`}
+        onPointerMove={handlePointer}
+        onPointerDown={handlePointer}
+        onPointerLeave={() => setScrubIdx(null)}
+        style={{ touchAction: "none", display: "block" }}
         aria-hidden
       >
-        <defs>
-          <linearGradient id="solo-fill" x1="0" y1="0" x2="0" y2="1">
-            <stop offset="0%" stopColor="#a699fc" stopOpacity="0.36" />
-            <stop offset="100%" stopColor="#a699fc" stopOpacity="0" />
-          </linearGradient>
-          <linearGradient id="solo-stroke" x1="0" y1="0" x2="1" y2="0">
-            <stop offset="0%" stopColor="#7b6cf6" />
-            <stop offset="100%" stopColor="#e2d8ff" />
-          </linearGradient>
-        </defs>
+        {/* Grid */}
         {[0.25, 0.5, 0.75].map((r) => (
           <line
             key={r}
-            x1={5}
-            x2={width - 5}
-            y1={padY + (height - padY * 2) * r}
-            y2={padY + (height - padY * 2) * r}
+            x1={padX}
+            x2={W - padX}
+            y1={padY + (H - padY * 2) * r}
+            y2={padY + (H - padY * 2) * r}
             stroke="rgba(255,255,255,0.04)"
             strokeWidth="1"
           />
         ))}
-        <path d={fill} fill="url(#solo-fill)" />
-        <path
-          d={d}
-          stroke="url(#solo-stroke)"
-          strokeWidth="2.2"
-          fill="none"
-          strokeLinecap="round"
-          strokeLinejoin="round"
-        />
-        <circle
-          cx={pts[pts.length - 1].x}
-          cy={pts[pts.length - 1].y}
-          r="8"
-          fill="rgba(230,220,255,0.18)"
-        />
-        <circle
-          cx={pts[pts.length - 1].x}
-          cy={pts[pts.length - 1].y}
-          r="4"
-          fill="#ffffff"
-        />
+
+        {/* Metric lines */}
+        {LINES.map((l, li) => (
+          <path
+            key={l.key}
+            d={makePath(series[li])}
+            stroke={l.color}
+            strokeWidth="1.8"
+            fill="none"
+            strokeLinecap="round"
+            strokeLinejoin="round"
+            opacity="0.85"
+          />
+        ))}
+
+        {/* End dots */}
+        {LINES.map((l, li) => (
+          <circle
+            key={l.key}
+            cx={xOf(n - 1)}
+            cy={yOf(series[li][n - 1])}
+            r="3"
+            fill={l.color}
+          />
+        ))}
+
+        {/* Scrub overlay */}
+        {scrubIdx !== null && (
+          <>
+            <line
+              x1={xOf(scrubIdx)}
+              x2={xOf(scrubIdx)}
+              y1={padY}
+              y2={H - padY}
+              stroke="rgba(255,255,255,0.22)"
+              strokeWidth="1"
+              strokeDasharray="3,2"
+            />
+            {LINES.map((l, li) => (
+              <circle
+                key={l.key}
+                cx={xOf(scrubIdx)}
+                cy={yOf(series[li][scrubIdx])}
+                r="4"
+                fill={l.color}
+                stroke="white"
+                strokeWidth="1.5"
+              />
+            ))}
+          </>
+        )}
       </svg>
-      <div className="mt-[8px] flex items-center justify-between text-[10px] text-white/40">
-        <span>시작</span>
-        <span>중간</span>
-        <span>끝</span>
+
+      {/* Time axis */}
+      <div className="relative h-[14px] mt-[3px]">
+        {labelIdxs.map((i) => (
+          <span
+            key={i}
+            className="absolute text-[10px] text-white/35 tabular-nums"
+            style={{
+              left: `${((xOf(i) / W) * 100).toFixed(1)}%`,
+              transform:
+                i === 0
+                  ? "none"
+                  : i === n - 1
+                    ? "translateX(-100%)"
+                    : "translateX(-50%)",
+            }}
+          >
+            {i}:00
+          </span>
+        ))}
       </div>
-      <div className="mt-[10px] flex items-center gap-[10px] text-[10px] text-white/55">
-        <LegendDot color={METRIC_COLOR.comfort} label={`편안함 ${comfort}`} />
-        <LegendDot color={METRIC_COLOR.equanimity} label={`평정심 ${equanimity}`} />
-        <LegendDot color={METRIC_COLOR.clarity} label={`명료함 ${clarity}`} />
+
+      {/* Legend */}
+      <div className="mt-[12px] flex items-center gap-[12px]">
+        {LINES.map((l) => (
+          <LegendDot key={l.key} color={l.color} label={l.label} />
+        ))}
       </div>
     </div>
   );
@@ -463,29 +435,37 @@ function LegendDot({ color, label }: { color: string; label: string }) {
         className="w-[6px] h-[6px] rounded-full"
         style={{ background: color }}
       />
-      <span>{label}</span>
+      <span className="text-[10.5px] text-white/55">{label}</span>
     </span>
   );
 }
 
-function synthesize(target: number, samples: number): number[] {
-  const start = Math.max(40, target - 18);
-  const out: number[] = [];
-  for (let i = 0; i < samples; i++) {
-    const t = i / (samples - 1);
-    const easeT = 1 - Math.pow(1 - t, 2.2);
-    const wobble = Math.sin(i * 0.9) * 2 + (Math.random() - 0.5) * 1.6;
-    const v = start + (target - start) * easeT + wobble;
-    out.push(Math.round(Math.max(20, Math.min(100, v))));
-  }
-  out[out.length - 1] = target;
-  return out;
+function MoodBadge({ mood }: { mood: keyof typeof MOOD_COPY }) {
+  const m = MOOD_COPY[mood] ?? MOOD_COPY.steady;
+  return (
+    <span
+      className="flex items-center gap-[5px] h-[22px] px-[10px] rounded-full"
+      style={{ background: `${m.color}1f`, color: m.color }}
+    >
+      <span
+        aria-hidden
+        className="w-[5px] h-[5px] rounded-full"
+        style={{ background: m.color }}
+      />
+      <span className="text-[11px] font-semibold tracking-[-0.1px]">
+        {m.label}
+      </span>
+    </span>
+  );
 }
 
 function encouragement(overall: number) {
-  if (overall >= 85) return "오늘의 뇌파는 아주 고요했어요. 좋은 흐름을 이어가봐요.";
-  if (overall >= 70) return "안정적으로 잘 유지됐어요. 다음 세션도 비슷한 루틴을 권해요.";
-  if (overall >= 55) return "조금의 흔들림이 있었지만 균형을 찾아가는 중이에요.";
+  if (overall >= 85)
+    return "오늘의 뇌파는 아주 고요했어요. 좋은 흐름을 이어가봐요.";
+  if (overall >= 70)
+    return "안정적으로 잘 유지됐어요. 다음 세션도 비슷한 루틴을 권해요.";
+  if (overall >= 55)
+    return "조금의 흔들림이 있었지만 균형을 찾아가는 중이에요.";
   return "오늘은 마음이 바빴던 날. 짧은 호흡으로 다시 돌아와도 괜찮아요.";
 }
 

@@ -1,7 +1,7 @@
 "use client";
 
-import Link from "next/link";
 import { use, useEffect, useRef, useState } from "react";
+import { useRouter } from "next/navigation";
 import { motion, AnimatePresence } from "motion/react";
 import { getMeditationDetail } from "@/lib/data";
 import { StatusBar } from "@/components/StatusBar";
@@ -39,6 +39,7 @@ export default function MeditationDetail({
   params: Promise<{ id: string }>;
 }) {
   const { id } = use(params);
+  const router = useRouter();
   const detail = getMeditationDetail(id);
   const [isFullscreen, setIsFullscreen] = useState(false);
   const [isPlaying, setIsPlaying] = useState(false);
@@ -249,13 +250,13 @@ export default function MeditationDetail({
           className="relative z-10 flex items-center justify-between px-[20px] py-[12px]"
         >
           <motion.div {...iconPress}>
-            <Link
-              href="/"
+            <button
+              onClick={() => router.back()}
               className="w-[24px] h-[24px] flex items-center justify-center"
               aria-label="뒤로가기"
             >
               <IconBack />
-            </Link>
+            </button>
           </motion.div>
           <AnimatePresence mode="wait" initial={false}>
             {!isFullscreen && (

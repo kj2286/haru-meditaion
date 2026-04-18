@@ -173,15 +173,23 @@ export type MeditationDetail = {
   related: { id: string; title: string; subtitle: string; image: string }[];
 };
 
+const MEDITATION_TEACHER: Record<string, { name: string; avatar: string }> = {
+  s1: { name: "이정은", avatar: assets.teacher1 },
+  s2: { name: "김주환", avatar: assets.teacher2 },
+  p1: { name: "장진영", avatar: assets.teacher3 },
+  n1: { name: "이정은", avatar: assets.teacher1 },
+};
+
 export function getMeditationDetail(id: string): MeditationDetail {
   const item = allMeditations[id] ?? springMeditations[0];
+  const teacherInfo = MEDITATION_TEACHER[id] ?? { name: "이정은", avatar: assets.teacherAvatar };
   return {
     id,
     title: "마음건강 루틴 6일 코스",
     description:
       "바쁜 일상에서 5분의 시간을 내어 호흡,몸,감정,생각을\n지켜보는 마음챙김 명상을 해 보세요.",
-    teacher: "이정은",
-    teacherAvatar: assets.teacherAvatar,
+    teacher: teacherInfo.name,
+    teacherAvatar: teacherInfo.avatar,
     backgroundImage: item.image,
     duration: "15:30",
     days: [

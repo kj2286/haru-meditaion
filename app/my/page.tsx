@@ -353,9 +353,9 @@ export default function MyPage() {
 
   return (
     <div className="relative mx-auto w-full max-w-[375px] min-h-screen bg-[#f2f2f2] pb-[120px] overflow-hidden">
-      {/* ── Top dark purple hero background (360px) ── */}
+      {/* ── Top dark purple hero background ── */}
       <div
-        className="absolute top-0 left-0 w-full h-[420px] z-0"
+        className="absolute top-0 left-0 w-full h-[520px] z-0"
         style={{
           background:
             "linear-gradient(180deg, rgb(80, 72, 169) 0%, rgba(92, 73, 199, 0) 94.7%), radial-gradient(ellipse 100% 80% at 100% 0%, rgba(200,138,210,0.3) 0%, rgba(200,138,210,0) 70%)",
@@ -421,18 +421,13 @@ export default function MyPage() {
                 boxShadow: "0 0 8px rgba(52,199,89,0.4)",
               }}
             >
-              <svg
-                width="13"
-                height="17"
-                viewBox="0 0 13 17"
-                fill="none"
-                aria-hidden
-              >
+              {/* Bluetooth icon */}
+              <svg width="11" height="17" viewBox="0 0 11 17" fill="none" aria-hidden>
                 <path
-                  d="M3 2L9 6L5.5 8.5L5.5 14.5L9 12L5.5 9.5L5.5 4L3 2Z"
-                  fill="#a0f0b6"
+                  d="M5.5 15.5 L5.5 1.5 L9.5 5.5 L5.5 8.5 L9.5 12.5 L5.5 15.5"
                   stroke="#a0f0b6"
-                  strokeWidth="1"
+                  strokeWidth="1.6"
+                  strokeLinecap="round"
                   strokeLinejoin="round"
                 />
               </svg>
@@ -467,18 +462,18 @@ export default function MyPage() {
           initial={{ opacity: 0, y: 8 }}
           animate={{ opacity: 1, y: 0 }}
           transition={{ duration: 0.4, delay: 0.1 }}
-          className="relative flex flex-col items-center justify-center gap-[14px] mt-[24px]"
+          className="relative flex flex-col items-center justify-center gap-[18px] mt-[40px]"
         >
-          {/* decorative laurel (left) */}
-          <DecorLeaf className="absolute left-[107px] top-[4px] -rotate-[8deg]" />
-          <DecorLeaf className="absolute right-[107px] top-[4px] scale-x-[-1] rotate-[8deg]" />
-
-          <p className="text-[44px] font-semibold text-white leading-[30px]">
-            103
-          </p>
+          {/* Ripple rings around streak number */}
+          <div className="relative flex items-center justify-center">
+            <StreakRipple />
+            <p className="relative text-[58px] font-bold text-white leading-none tabular-nums tracking-[-1px]">
+              103
+            </p>
+          </div>
           <div className="flex flex-col items-center tracking-[-0.5px] text-white">
-            <p className="text-[14px] leading-[18px]">연속 명상일</p>
-            <p className="text-[11px] leading-[18px] opacity-90">
+            <p className="text-[15px] leading-[20px] font-medium">연속 명상일</p>
+            <p className="text-[11px] leading-[18px] opacity-60 mt-[2px]">
               현재 연속 명상일 : 1
             </p>
           </div>
@@ -820,27 +815,31 @@ function Section({
   );
 }
 
-/* Decorative laurel leaf (simplified placeholder) */
-function DecorLeaf({ className }: { className?: string }) {
+/** Concentric ripple rings that expand outward from the streak number */
+function StreakRipple() {
   return (
-    <svg
-      className={className ?? "absolute w-[27px] h-[79px]"}
-      width="27"
-      height="79"
-      viewBox="0 0 27 79"
-      fill="none"
-      style={{ opacity: 0.3 }}
+    <div
+      aria-hidden
+      className="absolute inset-0 flex items-center justify-center pointer-events-none"
     >
-      {Array.from({ length: 7 }).map((_, i) => {
-        const y = 6 + i * 10;
-        return (
-          <path
-            key={i}
-            d={`M13 ${y} Q5 ${y + 3} 2 ${y + 7} Q10 ${y + 8} 13 ${y + 5}z`}
-            fill="white"
-          />
-        );
-      })}
-    </svg>
+      {[0, 1, 2].map((i) => (
+        <motion.span
+          key={i}
+          className="absolute rounded-full"
+          style={{
+            width: 80,
+            height: 80,
+            border: "1px solid rgba(255,255,255,0.22)",
+          }}
+          animate={{ scale: [1, 2.8], opacity: [0.5, 0] }}
+          transition={{
+            duration: 2.6,
+            delay: i * 0.85,
+            repeat: Infinity,
+            ease: "easeOut",
+          }}
+        />
+      ))}
+    </div>
   );
 }
