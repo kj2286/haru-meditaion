@@ -3,6 +3,7 @@
 import { useEffect, useRef, useState } from "react";
 import { motion, AnimatePresence } from "motion/react";
 import { ease, softSpring, staggerContainer, fadeSlideUp } from "@/lib/motion";
+import { IconBack } from "@/components/PlayerIcons";
 import { saveRecord, moodFromMetrics } from "@/lib/records";
 
 type Phase = "idle" | "playing" | "paused" | "ended";
@@ -133,11 +134,14 @@ export function BrainSoloSheet({
   const overall = Math.round((avgComfort + avgEquanimity + avgClarity) / 3);
 
   const handleSave = () => {
+    const st = new Date(startedAtRef.current);
+    const startTime = `${String(st.getHours()).padStart(2, "0")}:${String(st.getMinutes()).padStart(2, "0")}`;
     saveRecord({
       type: "solo",
       date: new Date("2026-04-18").toISOString().slice(0, 10),
       title: title.trim() || "셀프 뇌파 세션",
       duration: `${durationMinutes}분`,
+      startTime,
       overall,
       comfort: avgComfort,
       equanimity: avgEquanimity,
@@ -182,27 +186,13 @@ export function BrainSoloSheet({
               <div className="flex items-center justify-between pt-[60px] px-[20px]">
                 <button
                   onClick={onClose}
-                  aria-label="닫기"
-                  className="w-[32px] h-[32px] rounded-full flex items-center justify-center"
-                  style={{
-                    background: "rgba(255,255,255,0.08)",
-                    border: "1px solid rgba(255,255,255,0.1)",
-                  }}
+                  aria-label="뒤로"
+                  className="w-[28px] h-[28px] flex items-center justify-center"
                 >
-                  <svg width="12" height="12" viewBox="0 0 12 12" aria-hidden>
-                    <path
-                      d="M2 2 L10 10 M10 2 L2 10"
-                      stroke="rgba(255,255,255,0.75)"
-                      strokeWidth="1.6"
-                      strokeLinecap="round"
-                    />
-                  </svg>
+                  <IconBack />
                 </button>
                 <div className="flex items-center gap-[6px] h-[24px] pl-[9px] pr-[10px] rounded-full"
-                  style={{
-                    background: "rgba(52,199,89,0.18)",
-                    border: "1px solid rgba(52,199,89,0.4)",
-                  }}
+                  style={{ background: "rgba(52,199,89,0.22)" }}
                 >
                   <span
                     className="w-[6px] h-[6px] rounded-full bg-[#34c759]"
