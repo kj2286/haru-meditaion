@@ -127,16 +127,16 @@ export default function DayDetailPage({
           <h1 className="mt-[2px] text-[26px] font-bold text-white leading-[32px] tracking-[-0.5px]">
             {heading.korean}
           </h1>
-          <p className="mt-[4px] text-[13px] text-white/55 leading-[18px]">
-            {dayRecords.length === 0
-              ? "이 날은 기록이 없어요."
-              : `명상 ${meditationRecords.length}건 · 셀프 ${soloRecords.length}건`}
-          </p>
+          {dayRecords.length === 0 && (
+            <p className="mt-[4px] text-[13px] text-white/55 leading-[18px]">
+              이 날은 기록이 없어요.
+            </p>
+          )}
         </motion.div>
 
         {meditationRecords.length > 0 && (
           <motion.section variants={fadeSlideUp} className="mt-[4px]">
-            <SectionHeading label="본 명상" count={meditationRecords.length} />
+            <SectionHeading label="본 명상"  />
             <div className="grid grid-cols-2 gap-x-[11px] gap-y-[22px] mt-[14px]">
               {meditationRecords.map((r, i) => (
                 <MeditationTile key={r.id} r={r} index={i + 1} />
@@ -150,7 +150,7 @@ export default function DayDetailPage({
             variants={fadeSlideUp}
             className={meditationRecords.length > 0 ? "mt-[36px]" : ""}
           >
-            <SectionHeading label="셀프 뇌파 세션" count={soloRecords.length} />
+            <SectionHeading label="셀프 뇌파 세션" />
             <div className="grid grid-cols-2 gap-x-[11px] gap-y-[22px] mt-[14px]">
               {soloRecords.map((r) => (
                 <SoloTile key={r.id} r={r} />
@@ -165,16 +165,11 @@ export default function DayDetailPage({
   );
 }
 
-function SectionHeading({ label, count }: { label: string; count: number }) {
+function SectionHeading({ label }: { label: string }) {
   return (
-    <div className="flex items-baseline justify-between">
-      <h2 className="text-[17px] font-semibold text-white tracking-[-0.2px]">
-        {label}
-      </h2>
-      <span className="text-[12px] text-white/45 tabular-nums">
-        {count}건
-      </span>
-    </div>
+    <h2 className="text-[17px] font-semibold text-white tracking-[-0.2px]">
+      {label}
+    </h2>
   );
 }
 
@@ -218,19 +213,6 @@ function MeditationTile({ r, index }: { r: SessionRecord; index: number }) {
             <path d="M3 2 L11 7 L3 12 Z" fill="white" />
           </svg>
         </div>
-        {/* Score badge */}
-        <div
-          className="absolute top-[8px] right-[8px] flex items-center gap-[3px] h-[20px] px-[7px] rounded-full"
-          style={{
-            background: "rgba(0,0,0,0.45)",
-            backdropFilter: "blur(6px)",
-          }}
-        >
-          <span className="text-[10px] font-bold text-white tabular-nums">
-            {r.overall}
-          </span>
-          <span className="text-[9px] text-white/60">점</span>
-        </div>
       </Link>
       <Link href={href} className="mt-[10px] block">
         <p className="text-[14px] font-semibold text-white leading-[18px] tracking-[-0.2px] line-clamp-2">
@@ -267,30 +249,13 @@ function SoloTile({ r }: { r: SessionRecord }) {
           equanimity={r.equanimity}
           clarity={r.clarity}
         />
-        <div className="absolute top-[8px] left-[8px] flex items-center gap-[3px] h-[18px] px-[6px] rounded-full z-20"
-          style={{ background: "rgba(255,255,255,0.10)" }}>
-          <span className="text-[9px] font-bold tracking-[0.4px] uppercase text-white/70">Solo</span>
-        </div>
-        <div
-          className="absolute top-[8px] right-[8px] flex items-center gap-[3px] h-[20px] px-[7px] rounded-full z-20"
-          style={{
-            background: "rgba(0,0,0,0.35)",
-            backdropFilter: "blur(6px)",
-          }}
-        >
-          <span className="text-[10px] font-bold text-white/90 tabular-nums">
-            {r.overall}
-          </span>
-          <span className="text-[9px] text-white/55">점</span>
-        </div>
       </Link>
       <Link href={href} className="mt-[10px] block">
         <p className="text-[14px] font-semibold text-white leading-[18px] tracking-[-0.2px] line-clamp-2">
           {r.title}
         </p>
         <p className="text-[11.5px] text-white/50 leading-[16px] mt-[2px]">
-          셀프 세션 · {r.duration}
-          {r.note ? ` · ${r.note}` : ""}
+          {r.duration}{r.note ? ` · ${r.note}` : ""}
         </p>
       </Link>
     </motion.div>
