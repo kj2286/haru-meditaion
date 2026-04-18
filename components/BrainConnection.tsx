@@ -27,7 +27,7 @@ export function BrainConnection() {
   const pathname = usePathname();
   // /my surfaces connection state via the LINK chip, and /my/link IS the LINK
   // report itself — the floating badge is redundant on both.
-  const hideOverlay = pathname === "/my" || pathname === "/my/link";
+  const hideOverlay = pathname !== "/";
   const [phase, setPhase] = useState<BrainPhase>("idle");
   const [checks, setChecks] = useState<ChecksState>(INITIAL_CHECKS);
   const [sheetOpen, setSheetOpen] = useState(false);

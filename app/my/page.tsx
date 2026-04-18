@@ -535,7 +535,7 @@ export default function MyPage() {
                 whileTap={{ scale: 0.99 }}
                 transition={softSpring}
                 onClick={() =>
-                  window.dispatchEvent(new Event("haru:open-purchase"))
+                  router.push("/purchase")
                 }
                 className="flex items-center gap-[12px] py-[10px] text-left"
                 aria-label="LINK 밴드 구매하기"

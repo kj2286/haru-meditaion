@@ -61,7 +61,11 @@
       "Bash(python3 -c \"import json,sys; d=json.load\\(sys.stdin\\); print\\(d['version']\\)\")",
       "Bash(node_modules/.bin/tsc --noEmit)",
       "Bash(node_modules/.bin/next build *)",
-      "Bash(NODE_PATH=/Users/kyoungsukim/Desktop/claude/haru/node_modules /Users/kyoungsukim/Desktop/claude/haru/node_modules/.bin/next build)"
+      "Bash(NODE_PATH=/Users/kyoungsukim/Desktop/claude/haru/node_modules /Users/kyoungsukim/Desktop/claude/haru/node_modules/.bin/next build)",
+      "Bash(gh repo *)",
+      "Bash(vercel ls *)",
+      "Bash(vercel inspect *)",
+      "Bash(vercel --prod --yes)"
     ]
   }
 }
