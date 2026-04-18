@@ -6,7 +6,6 @@ import { ThumbnailSection } from "@/components/ThumbnailSection";
 import { BreathingSection } from "@/components/BreathingSection";
 import { TeachersSection } from "@/components/TeachersSection";
 import { BottomNav } from "@/components/BottomNav";
-import { BrainConnection } from "@/components/BrainConnection";
 import {
   assets,
   springMeditations,
@@ -65,7 +64,6 @@ export default function Home() {
       </div>
 
       <BottomNav />
-      <BrainConnection />
     </div>
   );
 }

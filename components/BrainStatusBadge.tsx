@@ -21,14 +21,29 @@ export function BrainStatusBadge({
   state,
   heartRate,
   onDisconnectedClick,
+  onConnectedClick,
 }: {
   state: BadgeState | null;
   heartRate?: number;
   onDisconnectedClick?: () => void;
+  onConnectedClick?: () => void;
 }) {
   const visible = state != null;
   const activeState: BadgeState = state ?? "connected";
-  const clickable = state === "disconnected" && !!onDisconnectedClick;
+  const disconnectedClickable =
+    state === "disconnected" && !!onDisconnectedClick;
+  const connectedClickable = state === "connected" && !!onConnectedClick;
+  const clickable = disconnectedClickable || connectedClickable;
+  const handleClick = disconnectedClickable
+    ? onDisconnectedClick
+    : connectedClickable
+      ? onConnectedClick
+      : undefined;
+  const ariaLabel = disconnectedClickable
+    ? "LINK 구매하기"
+    : connectedClickable
+      ? "뇌파 세션 시작"
+      : undefined;
 
   return (
     <motion.div
@@ -41,9 +56,9 @@ export function BrainStatusBadge({
       }}
       whileTap={clickable ? { scale: 0.94 } : undefined}
       whileHover={clickable ? { scale: 1.02 } : undefined}
-      onClick={clickable ? onDisconnectedClick : undefined}
+      onClick={handleClick}
       role={clickable ? "button" : undefined}
-      aria-label={clickable ? "LINK 구매하기" : undefined}
+      aria-label={ariaLabel}
       transition={{
         opacity: { duration: 0.35, ease },
         scale: { ...softSpring },

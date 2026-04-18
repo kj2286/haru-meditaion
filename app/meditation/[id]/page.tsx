@@ -487,6 +487,19 @@ export default function MeditationDetail({
                         뇌파 {n}
                       </button>
                     ))}
+                    <div
+                      aria-hidden
+                      className="h-px mx-[10px] my-[2px] bg-white/[0.08]"
+                    />
+                    <button
+                      onClick={() => {
+                        setWaveMenuOpen(false);
+                        handleEnd();
+                      }}
+                      className="block w-full text-left px-[12px] py-[8px] text-[12px] text-[#c8bcff] hover:bg-white/[0.04] transition-colors"
+                    >
+                      명상 완료
+                    </button>
                   </motion.div>
                 )}
               </AnimatePresence>

@@ -1,5 +1,8 @@
 "use client";
 
+import Link from "next/link";
+import { useEffect, useMemo, useState } from "react";
+import { useRouter } from "next/navigation";
 import { motion } from "motion/react";
 import { StatusBar } from "@/components/StatusBar";
 import { BottomNav } from "@/components/BottomNav";
@@ -10,6 +13,39 @@ import {
   staggerContainer,
   softSpring,
 } from "@/lib/motion";
+import {
+  SEED_RECORDS,
+  getAllRecords,
+  type SessionRecord,
+} from "@/lib/records";
+
+const METRIC_COLOR = {
+  comfort: "#34c759",
+  equanimity: "#7b5fff",
+  clarity: "#00b8d4",
+};
+
+const TODAY_KEY = "2026-04-18";
+const WEEKDAY_KR = ["일", "월", "화", "수", "목", "금", "토"] as const;
+
+// LINK band usage summary (mock — replace with real data source)
+const linkBand = {
+  connected: true,
+  lastWornAt: "2026-04-18T03:40:00",
+  lastSessionMinutes: 18,
+  recordCount: 24,
+};
+
+function formatTimeAgo(iso: string) {
+  const now = new Date("2026-04-18T04:20:00").getTime();
+  const diff = Math.floor((now - new Date(iso).getTime()) / 60000);
+  if (diff < 1) return "방금 전";
+  if (diff < 60) return `${diff}분 전`;
+  const h = Math.floor(diff / 60);
+  if (h < 24) return `${h}시간 전`;
+  const d = Math.floor(h / 24);
+  return `${d}일 전`;
+}
 
 /* ------------------------------------------------------------------
  * Figma 1596:16873 — 마이 (My page)
@@ -64,58 +100,257 @@ const helpItems: HelpItem[] = [
   { title: "이용약관", icon: icons.myHelpAgreement },
 ];
 
-// December 2024 calendar grid: [date, state]
-// state: "past" | "this" | "next" | "solo" (single day circle) | "range" (range circle)
-type CellState = "past" | "this" | "next" | "solo" | "range" | "rangeEnd" | "selected";
-const calendar: Array<[number, CellState]> = [
-  [29, "past"], [30, "past"], [31, "past"], [1, "solo"], [2, "this"], [3, "this"], [4, "this"],
-  [5, "this"], [6, "this"], [7, "this"], [8, "range"], [9, "range"], [10, "rangeEnd"], [11, "this"],
-  [12, "this"], [13, "this"], [14, "solo"], [15, "selected"], [16, "this"], [17, "this"], [18, "this"],
-  [19, "this"], [20, "this"], [21, "this"], [22, "this"], [23, "this"], [24, "this"], [25, "this"],
-  [26, "this"], [27, "this"], [28, "this"], [29, "this"], [30, "this"], [1, "next"], [2, "next"],
-];
+type DayCell = {
+  day: number;
+  dateKey?: string;
+  kind: "pad" | "past" | "today" | "future";
+  records: SessionRecord[];
+  metrics?: { comfort: number; equanimity: number; clarity: number };
+};
 
-function CalendarCell({ day, state }: { day: number; state: CellState }) {
-  const base = "w-[28px] h-[30px] flex items-center justify-center text-[13px] leading-[24px] text-center relative";
-  switch (state) {
-    case "past":
-    case "next":
-      return <span className={`${base} text-black opacity-25`}>{day}</span>;
-    case "this":
-      return <span className={`${base} text-black opacity-60`}>{day}</span>;
-    case "solo":
-      return (
-        <span className={base}>
-          <span className="absolute inset-0 m-auto w-[30px] h-[30px] rounded-full bg-[#715FFF]" />
-          <span className="relative text-white">{day}</span>
-        </span>
-      );
-    case "range":
-      return (
-        <span className={base}>
-          <span className="absolute inset-y-0 -inset-x-[11px] bg-[#715FFF]/70" />
-          <span className="relative text-white">{day}</span>
-        </span>
-      );
-    case "rangeEnd":
-      return (
-        <span className={base}>
-          <span className="absolute inset-y-0 -left-[11px] right-0 bg-[#715FFF]/70 rounded-r-full" />
-          <span className="absolute inset-0 m-auto w-[30px] h-[30px] rounded-full bg-[#715FFF]" />
-          <span className="relative text-white">{day}</span>
-        </span>
-      );
-    case "selected":
-      return (
-        <span className={base}>
-          <span className="absolute inset-0 m-auto w-[30px] h-[30px] rounded-full border-[1.5px] border-[#715FFF]" />
-          <span className="relative text-[#715FFF] font-semibold">{day}</span>
-        </span>
-      );
-  }
+function pad2(n: number) {
+  return String(n).padStart(2, "0");
 }
 
+function buildMonthCells(
+  year: number,
+  month: number,
+  todayKey: string,
+  records: SessionRecord[],
+): DayCell[] {
+  const byDate = new Map<string, SessionRecord[]>();
+  for (const r of records) {
+    const list = byDate.get(r.date) ?? [];
+    list.push(r);
+    byDate.set(r.date, list);
+  }
+
+  const today = new Date(todayKey);
+  const first = new Date(year, month - 1, 1);
+  const last = new Date(year, month, 0);
+  const firstDayIdx = first.getDay(); // 0=Sun
+
+  const cells: DayCell[] = [];
+
+  for (let i = firstDayIdx - 1; i >= 0; i--) {
+    const d = new Date(year, month - 1, -i);
+    cells.push({ day: d.getDate(), kind: "pad", records: [] });
+  }
+
+  for (let i = 1; i <= last.getDate(); i++) {
+    const d = new Date(year, month - 1, i);
+    const key = `${year}-${pad2(month)}-${pad2(i)}`;
+    const dayRecs = byDate.get(key) ?? [];
+    const metrics =
+      dayRecs.length > 0
+        ? {
+            comfort: Math.round(
+              dayRecs.reduce((s, r) => s + r.comfort, 0) / dayRecs.length,
+            ),
+            equanimity: Math.round(
+              dayRecs.reduce((s, r) => s + r.equanimity, 0) / dayRecs.length,
+            ),
+            clarity: Math.round(
+              dayRecs.reduce((s, r) => s + r.clarity, 0) / dayRecs.length,
+            ),
+          }
+        : undefined;
+    const kind: DayCell["kind"] =
+      key === todayKey ? "today" : d.getTime() < today.getTime() ? "past" : "future";
+    cells.push({ day: i, dateKey: key, kind, records: dayRecs, metrics });
+  }
+
+  let nextDay = 1;
+  while (cells.length % 7 !== 0) {
+    cells.push({ day: nextDay++, kind: "pad", records: [] });
+  }
+
+  return cells;
+}
+
+function MiniRingCell({
+  cell,
+  onClick,
+}: {
+  cell: DayCell;
+  onClick?: () => void;
+}) {
+  const isPad = cell.kind === "pad";
+  const isFuture = cell.kind === "future";
+  const isToday = cell.kind === "today";
+  const hasData = !!cell.metrics;
+  const clickable = !!cell.records.length;
+
+  const SIZE = 28;
+  const CX = SIZE / 2;
+  const STROKE = 2.4;
+  const R_OUTER = 12;
+  const R_MID = 8;
+  const R_INNER = 4;
+  const circ = (r: number) => 2 * Math.PI * r;
+  const pct = (v?: number) =>
+    v === undefined ? 0 : Math.max(0.04, Math.min(1, v / 100));
+
+  const dayColor = isPad
+    ? "rgba(0,0,0,0.22)"
+    : isFuture
+      ? "rgba(0,0,0,0.35)"
+      : isToday
+        ? "#ffffff"
+        : "rgba(0,0,0,0.78)";
+
+  const trackColor = (metricColor: string) =>
+    isPad ? "rgba(0,0,0,0.06)" : `${metricColor}22`;
+
+  return (
+    <motion.button
+      type="button"
+      whileTap={clickable ? { scale: 0.94 } : undefined}
+      transition={softSpring}
+      disabled={!clickable}
+      onClick={clickable ? onClick : undefined}
+      className="relative flex flex-col items-center justify-end gap-[5px] w-full py-[3px]"
+      style={{ cursor: clickable ? "pointer" : "default" }}
+      aria-label={
+        cell.dateKey
+          ? `${cell.day}일${cell.records.length > 0 ? ` · 기록 ${cell.records.length}건 · 상세 보기` : ""}`
+          : undefined
+      }
+    >
+      <span className="relative flex items-center justify-center h-[18px] w-full">
+        {isToday && (
+          <span
+            aria-hidden
+            className="absolute w-[22px] h-[22px] rounded-full"
+            style={{ background: "#ff3b6b" }}
+          />
+        )}
+        <span
+          className="relative text-[12px] leading-[14px] tabular-nums"
+          style={{
+            color: dayColor,
+            fontWeight: isToday ? 700 : hasData ? 600 : 500,
+          }}
+        >
+          {cell.day}
+        </span>
+      </span>
+
+      <svg
+        width={SIZE}
+        height={SIZE}
+        viewBox={`0 0 ${SIZE} ${SIZE}`}
+        className="-rotate-90"
+        aria-hidden
+      >
+        {/* Tracks always drawn so the footprint stays stable across the grid */}
+        <circle
+          cx={CX}
+          cy={CX}
+          r={R_OUTER}
+          stroke={trackColor(METRIC_COLOR.comfort)}
+          strokeWidth={STROKE}
+          fill="none"
+        />
+        <circle
+          cx={CX}
+          cy={CX}
+          r={R_MID}
+          stroke={trackColor(METRIC_COLOR.equanimity)}
+          strokeWidth={STROKE}
+          fill="none"
+        />
+        <circle
+          cx={CX}
+          cy={CX}
+          r={R_INNER}
+          stroke={trackColor(METRIC_COLOR.clarity)}
+          strokeWidth={STROKE}
+          fill="none"
+        />
+        {hasData && !isPad && (
+          <>
+            <circle
+              cx={CX}
+              cy={CX}
+              r={R_OUTER}
+              stroke={METRIC_COLOR.comfort}
+              strokeWidth={STROKE}
+              strokeLinecap="round"
+              fill="none"
+              strokeDasharray={`${circ(R_OUTER) * pct(cell.metrics!.comfort)} ${circ(R_OUTER)}`}
+            />
+            <circle
+              cx={CX}
+              cy={CX}
+              r={R_MID}
+              stroke={METRIC_COLOR.equanimity}
+              strokeWidth={STROKE}
+              strokeLinecap="round"
+              fill="none"
+              strokeDasharray={`${circ(R_MID) * pct(cell.metrics!.equanimity)} ${circ(R_MID)}`}
+            />
+            <circle
+              cx={CX}
+              cy={CX}
+              r={R_INNER}
+              stroke={METRIC_COLOR.clarity}
+              strokeWidth={STROKE}
+              strokeLinecap="round"
+              fill="none"
+              strokeDasharray={`${circ(R_INNER) * pct(cell.metrics!.clarity)} ${circ(R_INNER)}`}
+            />
+          </>
+        )}
+      </svg>
+    </motion.button>
+  );
+}
+
+function MetricLegend() {
+  const items: Array<{ label: string; color: string }> = [
+    { label: "편안함", color: METRIC_COLOR.comfort },
+    { label: "평정심", color: METRIC_COLOR.equanimity },
+    { label: "명료함", color: METRIC_COLOR.clarity },
+  ];
+  return (
+    <div className="flex items-center gap-[14px]">
+      {items.map((it) => (
+        <div key={it.label} className="flex items-center gap-[5px]">
+          <span
+            aria-hidden
+            className="w-[10px] h-[10px] rounded-full"
+            style={{
+              background: "white",
+              border: `2.2px solid ${it.color}`,
+            }}
+          />
+          <span className="text-[11px] font-medium text-black/65">
+            {it.label}
+          </span>
+        </div>
+      ))}
+    </div>
+  );
+}
+
+
 export default function MyPage() {
+  const router = useRouter();
+  const [records, setRecords] = useState<SessionRecord[]>(SEED_RECORDS);
+
+  useEffect(() => {
+    setRecords(getAllRecords());
+  }, []);
+
+  const cells = useMemo(
+    () => buildMonthCells(2026, 4, TODAY_KEY, records),
+    [records],
+  );
+  const recordedDaysCount = cells.filter(
+    (c) => c.kind !== "pad" && c.records.length > 0,
+  ).length;
+
   return (
     <div className="relative mx-auto w-full max-w-[375px] min-h-screen bg-[#f2f2f2] pb-[120px] overflow-hidden">
       {/* ── Top dark purple hero background (360px) ── */}
@@ -158,6 +393,73 @@ export default function MyPage() {
               <img src={icons.mySettingsGearCircle} alt="" className="w-full h-full" />
             </motion.button>
           </div>
+        </motion.div>
+
+        {/* ── LINK band status chip ── */}
+        <motion.div
+          initial={{ opacity: 0, y: -4 }}
+          animate={{ opacity: 1, y: 0 }}
+          transition={{ duration: 0.35, delay: 0.15 }}
+          className="relative mt-[14px] mx-[20px]"
+        >
+          <Link
+            href="/my/link"
+            aria-label="LINK 리포트 보기"
+            className="flex items-center gap-[10px] h-[44px] px-[12px] rounded-[14px]"
+            style={{
+              background:
+                "linear-gradient(135deg, rgba(255,255,255,0.14) 0%, rgba(255,255,255,0.06) 100%)",
+              border: "1px solid rgba(255,255,255,0.16)",
+              backdropFilter: "blur(10px)",
+              WebkitBackdropFilter: "blur(10px)",
+            }}
+          >
+            <span
+              className="relative w-[26px] h-[26px] rounded-full flex items-center justify-center shrink-0"
+              style={{
+                background: "rgba(52,199,89,0.22)",
+                boxShadow: "0 0 8px rgba(52,199,89,0.4)",
+              }}
+            >
+              <svg
+                width="13"
+                height="17"
+                viewBox="0 0 13 17"
+                fill="none"
+                aria-hidden
+              >
+                <path
+                  d="M3 2L9 6L5.5 8.5L5.5 14.5L9 12L5.5 9.5L5.5 4L3 2Z"
+                  fill="#a0f0b6"
+                  stroke="#a0f0b6"
+                  strokeWidth="1"
+                  strokeLinejoin="round"
+                />
+              </svg>
+              <span
+                className="absolute -right-[1px] -top-[1px] w-[8px] h-[8px] rounded-full bg-[#34c759]"
+                style={{ boxShadow: "0 0 6px rgba(52,199,89,0.8)" }}
+              />
+            </span>
+            <div className="flex-1 min-w-0 flex flex-col">
+              <span className="text-[11px] font-medium text-white/65 leading-[14px] tracking-[-0.1px]">
+                LINK 밴드 · 지금 연결됨
+              </span>
+              <span className="text-[13px] font-semibold text-white leading-[17px] tracking-[-0.2px]">
+                {formatTimeAgo(linkBand.lastWornAt)}까지 착용 · {linkBand.lastSessionMinutes}분 세션
+              </span>
+            </div>
+            <span
+              className="shrink-0 text-[10.5px] font-semibold px-[8px] h-[22px] rounded-full flex items-center"
+              style={{
+                background: "rgba(255,255,255,0.12)",
+                color: "rgba(255,255,255,0.9)",
+              }}
+            >
+              기록 {linkBand.recordCount}
+            </span>
+            <ArrowRight opacity={0.55} />
+          </Link>
         </motion.div>
 
         {/* ── Hero "103 연속 명상일" ── */}
@@ -252,35 +554,63 @@ export default function MyPage() {
         {/* 이번달 명상 참여 */}
         <Section title="이번달 명상 참여" titleOpacity={0.5}>
           <div className="px-[20px]">
-            <div className="bg-white rounded-[8px] shadow-[0px_4px_9px_0px_rgba(0,0,0,0.04)] py-[20px] px-[8px] flex flex-col items-center gap-[7px]">
-              {/* Month selector */}
-              <div className="flex items-center gap-[95px]">
-                <motion.button {...iconPress} className="rotate-180">
-                  <ArrowRight />
-                </motion.button>
-                <p className="text-[20px] text-black text-center leading-[28px] w-[80px]">
-                  12월
-                </p>
-                <motion.button {...iconPress}>
-                  <ArrowRight />
-                </motion.button>
+            <div className="bg-white rounded-[16px] shadow-[0px_4px_9px_0px_rgba(0,0,0,0.04)] pt-[18px] pb-[16px] px-[14px] flex flex-col gap-[10px]">
+              {/* Month title + summary */}
+              <div className="flex items-baseline justify-between px-[6px]">
+                <div>
+                  <p className="text-[10px] font-semibold text-black/40 tracking-[0.6px] uppercase">
+                    2026
+                  </p>
+                  <p className="text-[20px] font-bold text-black leading-[26px] tracking-[-0.3px]">
+                    4월
+                  </p>
+                </div>
+                <div className="text-right">
+                  <p className="text-[10px] text-black/45 font-medium tracking-[-0.1px]">
+                    참여한 날
+                  </p>
+                  <p className="text-[16px] font-bold text-black tabular-nums tracking-[-0.2px]">
+                    {recordedDaysCount}일
+                  </p>
+                </div>
               </div>
-              {/* Day headers */}
-              <div className="grid grid-cols-7 text-[13px] text-black opacity-60 w-[332px]">
-                {["일", "월", "화", "수", "목", "금", "토"].map((d) => (
-                  <span key={d} className="w-[28px] h-[24px] flex items-center justify-center mx-[11px]">
+
+              {/* Legend */}
+              <div className="flex items-center justify-center pt-[2px] pb-[2px]">
+                <MetricLegend />
+              </div>
+
+              {/* Weekday headers */}
+              <div className="grid grid-cols-7 text-[11px] font-medium text-black/50">
+                {WEEKDAY_KR.map((d) => (
+                  <span
+                    key={d}
+                    className="h-[22px] flex items-center justify-center"
+                  >
                     {d}
                   </span>
                 ))}
               </div>
+
               {/* Day grid */}
-              <div className="grid grid-cols-7 gap-y-[5px] w-[332px]">
-                {calendar.map(([d, s], i) => (
-                  <div key={i} className="mx-[11px] flex items-center justify-center">
-                    <CalendarCell day={d} state={s} />
+              <div className="grid grid-cols-7 gap-y-[6px]">
+                {cells.map((cell, i) => (
+                  <div key={i} className="flex items-center justify-center">
+                    <MiniRingCell
+                      cell={cell}
+                      onClick={
+                        cell.dateKey
+                          ? () => router.push(`/my/day/${cell.dateKey}`)
+                          : undefined
+                      }
+                    />
                   </div>
                 ))}
               </div>
+
+              <p className="mt-[2px] text-[11px] text-black/40 text-center tracking-[-0.1px]">
+                기록이 있는 날을 탭하면 상세 내용을 볼 수 있어요.
+              </p>
             </div>
           </div>
         </Section>
@@ -289,6 +619,85 @@ export default function MyPage() {
         <Section title="하루명상 서비스" titleOpacity={0.5}>
           <div className="px-[15px]">
             <div className="bg-white rounded-[8px] p-[12px] flex flex-col gap-[12px]">
+              <motion.button
+                whileTap={{ scale: 0.99 }}
+                transition={softSpring}
+                onClick={() =>
+                  window.dispatchEvent(new Event("haru:open-purchase"))
+                }
+                className="flex items-center gap-[12px] py-[10px] text-left"
+                aria-label="LINK 밴드 구매하기"
+              >
+                <div
+                  className="w-[44px] h-[44px] rounded-[12px] flex items-center justify-center shrink-0 relative overflow-hidden"
+                  style={{
+                    background:
+                      "linear-gradient(135deg, #7b61ff 0%, #5a46cf 100%)",
+                    boxShadow: "0 4px 10px rgba(123,97,255,0.3)",
+                  }}
+                >
+                  <svg
+                    width="24"
+                    height="24"
+                    viewBox="0 0 24 24"
+                    fill="none"
+                    aria-hidden
+                  >
+                    <rect
+                      x="4.5"
+                      y="7.5"
+                      width="15"
+                      height="9"
+                      rx="3"
+                      stroke="white"
+                      strokeWidth="1.6"
+                      fill="none"
+                    />
+                    <path
+                      d="M7 12 L9 11 L10.5 13 L12 10.2 L13.5 13.5 L15 11.6 L17 12"
+                      stroke="white"
+                      strokeWidth="1.4"
+                      strokeLinecap="round"
+                      strokeLinejoin="round"
+                      fill="none"
+                    />
+                    <rect
+                      x="2"
+                      y="10.5"
+                      width="1.8"
+                      height="3"
+                      rx="0.5"
+                      fill="white"
+                      opacity="0.55"
+                    />
+                    <rect
+                      x="20.2"
+                      y="10.5"
+                      width="1.8"
+                      height="3"
+                      rx="0.5"
+                      fill="white"
+                      opacity="0.55"
+                    />
+                  </svg>
+                </div>
+                <div className="flex flex-col gap-[2px] flex-1 min-w-0">
+                  <div className="flex gap-[7px] items-center">
+                    <p className="text-[17px] font-semibold text-black leading-[22px] tracking-[-0.2px]">
+                      LINK 밴드 구매하기
+                    </p>
+                    <span className="text-[#7b61ff] text-[9.6px] font-bold py-[4px]">
+                      NEW
+                    </span>
+                  </div>
+                  <p className="text-[12.5px] text-black/55 leading-[16px] tracking-[-0.1px]">
+                    뇌파 측정 웨어러블 · 집에서 바로 측정
+                  </p>
+                </div>
+                <ArrowRight />
+              </motion.button>
+              <div className="h-px bg-black/5 mx-[6px]" aria-hidden />
+
               {services.map((svc) => (
                 <motion.button
                   key={svc.title}

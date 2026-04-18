@@ -1,6 +1,7 @@
 "use client";
 
 import { useCallback, useEffect, useState } from "react";
+import { useRouter, usePathname } from "next/navigation";
 import { motion, AnimatePresence } from "motion/react";
 import {
   BrainConnectSheet,
@@ -9,6 +10,7 @@ import {
 } from "./BrainConnectSheet";
 import { BrainStatusBadge, type BadgeState } from "./BrainStatusBadge";
 import { BrainPurchaseSheet } from "./BrainPurchaseSheet";
+import { BrainSoloSheet } from "./BrainSoloSheet";
 import { ease, softSpring } from "@/lib/motion";
 
 type DemoType = "first" | "reconnect" | "no-device";
@@ -21,10 +23,16 @@ const INITIAL_CHECKS: ChecksState = {
 };
 
 export function BrainConnection() {
+  const router = useRouter();
+  const pathname = usePathname();
+  // /my surfaces connection state via the LINK chip, and /my/link IS the LINK
+  // report itself — the floating badge is redundant on both.
+  const hideOverlay = pathname === "/my" || pathname === "/my/link";
   const [phase, setPhase] = useState<BrainPhase>("idle");
   const [checks, setChecks] = useState<ChecksState>(INITIAL_CHECKS);
   const [sheetOpen, setSheetOpen] = useState(false);
   const [purchaseOpen, setPurchaseOpen] = useState(false);
+  const [soloOpen, setSoloOpen] = useState(false);
   const [badgeState, setBadgeState] = useState<BadgeState | null>(null);
   const [heartRate, setHeartRate] = useState(72);
   const [menuOpen, setMenuOpen] = useState(false);
@@ -82,6 +90,20 @@ export function BrainConnection() {
     return () => clearInterval(id);
   }, [badgeState]);
 
+  // External pages can request the purchase sheet (e.g. My page).
+  useEffect(() => {
+    const handler = () => setPurchaseOpen(true);
+    window.addEventListener("haru:open-purchase", handler);
+    return () => window.removeEventListener("haru:open-purchase", handler);
+  }, []);
+
+  // The LINK report page triggers a solo brain-wave session via this event.
+  useEffect(() => {
+    const handler = () => setSoloOpen(true);
+    window.addEventListener("haru:open-solo", handler);
+    return () => window.removeEventListener("haru:open-solo", handler);
+  }, []);
+
   const startDemo = useCallback((type: DemoType) => {
     setMenuOpen(false);
     setChecks(INITIAL_CHECKS);
@@ -102,15 +124,23 @@ export function BrainConnection() {
   return (
     <>
       <BrainStatusBadge
-        state={badgeState}
+        state={hideOverlay ? null : badgeState}
         heartRate={heartRate}
         onDisconnectedClick={() => setPurchaseOpen(true)}
+        onConnectedClick={() => router.push("/my/link")}
       />
-      <DemoMenuButton
-        active={menuOpen}
-        onClick={() => setMenuOpen((m) => !m)}
-        dimmed={sheetOpen || purchaseOpen}
+      <BrainSoloSheet
+        open={soloOpen}
+        onClose={() => setSoloOpen(false)}
+        onSaved={() => router.push("/my/records")}
       />
+      {!hideOverlay && (
+        <DemoMenuButton
+          active={menuOpen}
+          onClick={() => setMenuOpen((m) => !m)}
+          dimmed={sheetOpen || purchaseOpen}
+        />
+      )}
       <DemoMenu
         open={menuOpen}
         onClose={() => setMenuOpen(false)}

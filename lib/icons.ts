@@ -8,107 +8,107 @@
 export const icons = {
   // Status bar (from node 1:423 extraction)
   statusSignal:
-    "https://www.figma.com/api/mcp/asset/2247a9fe-3bd5-46e4-a0a4-ce86e67c931a",
+    "/figma/2247a9fe-3bd5-46e4-a0a4-ce86e67c931a.svg",
   statusWifi:
-    "https://www.figma.com/api/mcp/asset/8f04a884-a6af-43cb-8f8b-1ccb124cb605",
+    "/figma/8f04a884-a6af-43cb-8f8b-1ccb124cb605.svg",
   batteryLevels:
-    "https://www.figma.com/api/mcp/asset/99920a9d-034d-4cc4-badf-920ec2f1c2c1",
+    "/figma/99920a9d-034d-4cc4-badf-920ec2f1c2c1.svg",
   batteryOutline:
-    "https://www.figma.com/api/mcp/asset/71ad46d4-57ef-45ca-bbd1-584a5a3ed18c",
+    "/figma/71ad46d4-57ef-45ca-bbd1-584a5a3ed18c.svg",
 
   // Top bar
-  logo: "https://www.figma.com/api/mcp/asset/8e0cc397-d327-4cb5-ad72-a3401aee5c01",
-  bell: "https://www.figma.com/api/mcp/asset/98faedca-f12f-4487-b184-9dc781e15d80",
+  logo: "/figma/8e0cc397-d327-4cb5-ad72-a3401aee5c01.svg",
+  bell: "/figma/98faedca-f12f-4487-b184-9dc781e15d80.svg",
 
   // Home page indicator
   pageIndicator:
-    "https://www.figma.com/api/mcp/asset/a3377836-b66b-4da4-8b7d-d6c6861f2755",
+    "/figma/a3377836-b66b-4da4-8b7d-d6c6861f2755.svg",
 
   // Bottom nav (from node 1:423 extraction)
   navHome:
-    "https://www.figma.com/api/mcp/asset/aec69f9a-6f5c-4056-b838-b32d429f6741",
+    "/figma/aec69f9a-6f5c-4056-b838-b32d429f6741.svg",
   navSearch:
-    "https://www.figma.com/api/mcp/asset/f0b8c04d-1243-423f-8cbe-5c0db144a641",
+    "/figma/f0b8c04d-1243-423f-8cbe-5c0db144a641.svg",
   navHabit:
-    "https://www.figma.com/api/mcp/asset/c68d1e3e-d1d6-45df-bb63-a2296fdab652",
+    "/figma/c68d1e3e-d1d6-45df-bb63-a2296fdab652.svg",
   navSleep:
-    "https://www.figma.com/api/mcp/asset/8ae175bc-9a5e-4a21-b85d-cb771de6924f",
+    "/figma/8ae175bc-9a5e-4a21-b85d-cb771de6924f.svg",
 
   // Player icons (from node 1:939 extraction)
   playerBack:
-    "https://www.figma.com/api/mcp/asset/bead7df5-f014-4ab3-b8a6-66526fa365d4",
+    "/figma/bead7df5-f014-4ab3-b8a6-66526fa365d4.svg",
   playerBgm:
-    "https://www.figma.com/api/mcp/asset/e27bcd36-f2ba-4f3e-834d-6f7847ae7a32",
+    "/figma/e27bcd36-f2ba-4f3e-834d-6f7847ae7a32.svg",
   playerShare:
-    "https://www.figma.com/api/mcp/asset/2ae04c0b-68ee-4ddf-ac7f-137e92c34bbe",
+    "/figma/2ae04c0b-68ee-4ddf-ac7f-137e92c34bbe.svg",
   playerLike:
-    "https://www.figma.com/api/mcp/asset/25a6394c-1ef6-420f-8b09-17a767f5852b",
+    "/figma/25a6394c-1ef6-420f-8b09-17a767f5852b.svg",
   playerCircle:
-    "https://www.figma.com/api/mcp/asset/dda4d350-70aa-4c81-8695-60fd97fad9e7",
+    "/figma/dda4d350-70aa-4c81-8695-60fd97fad9e7.svg",
   playerTriangle:
-    "https://www.figma.com/api/mcp/asset/647247e6-903d-4edf-9203-d84be59bd2d1",
+    "/figma/647247e6-903d-4edf-9203-d84be59bd2d1.svg",
   playerRepeatTop:
-    "https://www.figma.com/api/mcp/asset/2a1dec01-ea96-48f8-9a99-182335e3f38c",
+    "/figma/2a1dec01-ea96-48f8-9a99-182335e3f38c.svg",
   playerRepeatBot:
-    "https://www.figma.com/api/mcp/asset/49da0157-631e-4b78-b5b1-153dacee5900",
+    "/figma/49da0157-631e-4b78-b5b1-153dacee5900.svg",
   fullIcon:
-    "https://www.figma.com/api/mcp/asset/44007a3d-b474-4431-9f11-49b94b590cbd",
+    "/figma/44007a3d-b474-4431-9f11-49b94b590cbd.svg",
   progressDot:
-    "https://www.figma.com/api/mcp/asset/503380bb-a215-4581-877e-b4da7297b265",
+    "/figma/503380bb-a215-4581-877e-b4da7297b265.svg",
   teacherAvatarFrame:
-    "https://www.figma.com/api/mcp/asset/02f78af0-63fd-4e67-bf09-d80cb7e72bb1",
+    "/figma/02f78af0-63fd-4e67-bf09-d80cb7e72bb1.jpg",
 
   // Fullscreen player (from node 1:910 extraction)
   pauseCircle:
-    "https://www.figma.com/api/mcp/asset/d12c2b62-a118-4d8a-adc9-93d3c579c3e1",
+    "/figma/d12c2b62-a118-4d8a-adc9-93d3c579c3e1.svg",
   playerDownload:
-    "https://www.figma.com/api/mcp/asset/a54026f9-6f57-46cd-b8ca-0d9659e196d5",
+    "/figma/a54026f9-6f57-46cd-b8ca-0d9659e196d5.svg",
   playerAdd:
-    "https://www.figma.com/api/mcp/asset/68abbea4-eed3-4197-ab72-7dbb0d31774f",
+    "/figma/68abbea4-eed3-4197-ab72-7dbb0d31774f.svg",
   player10sBack:
-    "https://www.figma.com/api/mcp/asset/9da75691-f27d-4c27-b6e3-e8c78007aaba",
+    "/figma/9da75691-f27d-4c27-b6e3-e8c78007aaba.svg",
   player10sForward:
-    "https://www.figma.com/api/mcp/asset/fee924f4-c332-4bc1-9821-c44cd7622198",
+    "/figma/fee924f4-c332-4bc1-9821-c44cd7622198.svg",
   chevronArrow:
-    "https://www.figma.com/api/mcp/asset/2a62967b-f27b-4729-8a5e-dbe04eab538c",
+    "/figma/2a62967b-f27b-4729-8a5e-dbe04eab538c.svg",
   chevronCircle:
-    "https://www.figma.com/api/mcp/asset/43dee9fc-c2e0-4b3e-9117-d4fb8bead828",
+    "/figma/43dee9fc-c2e0-4b3e-9117-d4fb8bead828.svg",
   skipIcon:
-    "https://www.figma.com/api/mcp/asset/0540b975-de44-47ea-b5c6-1055ada6450a",
+    "/figma/0540b975-de44-47ea-b5c6-1055ada6450a.svg",
 
   // My page (Figma 1596:16873)
   myAvatar:
-    "https://www.figma.com/api/mcp/asset/22820e59-07a8-4396-a9e2-43d063a7a55a",
+    "/figma/22820e59-07a8-4396-a9e2-43d063a7a55a.svg",
   myAvatarSmall:
-    "https://www.figma.com/api/mcp/asset/3da9e49a-70d5-48bc-8f1d-b7b8a6f81b95",
+    "/figma/3da9e49a-70d5-48bc-8f1d-b7b8a6f81b95.svg",
   mySettingsGearCircle:
-    "https://www.figma.com/api/mcp/asset/6ca96562-42f7-403a-bedd-d59be3d7a4af",
+    "/figma/6ca96562-42f7-403a-bedd-d59be3d7a4af.svg",
   myArrowRight:
-    "https://www.figma.com/api/mcp/asset/d89372a8-5071-4a5a-8094-cb5145555feb",
+    "/figma/d89372a8-5071-4a5a-8094-cb5145555feb.svg",
   myCalDay:
-    "https://www.figma.com/api/mcp/asset/dd927e07-ba42-4108-a320-10eed5657f36",
+    "/figma/dd927e07-ba42-4108-a320-10eed5657f36.svg",
   myCalRange:
-    "https://www.figma.com/api/mcp/asset/8b0ba355-e51a-4655-bc6d-43c170e49dce",
+    "/figma/8b0ba355-e51a-4655-bc6d-43c170e49dce.svg",
   myDivider:
-    "https://www.figma.com/api/mcp/asset/8627a6b4-9ef9-4773-9e02-74771ed7ee8f",
+    "/figma/8627a6b4-9ef9-4773-9e02-74771ed7ee8f.svg",
   myDividerLine:
-    "https://www.figma.com/api/mcp/asset/19d23fa0-fe82-46bf-bd04-f9bae858d0ed",
+    "/figma/19d23fa0-fe82-46bf-bd04-f9bae858d0ed.svg",
   myHelpNoti:
-    "https://www.figma.com/api/mcp/asset/3506702d-49de-4d46-bb93-c8a27b88b781",
+    "/figma/3506702d-49de-4d46-bb93-c8a27b88b781.svg",
   myHelpQuestion:
-    "https://www.figma.com/api/mcp/asset/ca48c9e3-541d-4a1d-bb02-abbba641d5a6",
+    "/figma/ca48c9e3-541d-4a1d-bb02-abbba641d5a6.svg",
   myHelpAsk:
-    "https://www.figma.com/api/mcp/asset/2ee1425e-2797-4971-9243-2840fb46dbea",
+    "/figma/2ee1425e-2797-4971-9243-2840fb46dbea.svg",
   myHelpPersonal:
-    "https://www.figma.com/api/mcp/asset/ff5f724a-af6b-43a2-9f4b-243b1284da01",
+    "/figma/ff5f724a-af6b-43a2-9f4b-243b1284da01.svg",
   myHelpAgreement:
-    "https://www.figma.com/api/mcp/asset/f1bf9b08-cb26-43e0-9f2e-290f5479dd51",
+    "/figma/f1bf9b08-cb26-43e0-9f2e-290f5479dd51.svg",
   snsInstagram:
-    "https://www.figma.com/api/mcp/asset/bf28497f-a54d-4b3d-9e8a-ae74d8fc0411",
+    "/figma/bf28497f-a54d-4b3d-9e8a-ae74d8fc0411.svg",
   snsFacebook:
-    "https://www.figma.com/api/mcp/asset/3281f4f4-2e4e-40cc-beee-51f7db6ef1c9",
+    "/figma/3281f4f4-2e4e-40cc-beee-51f7db6ef1c9.svg",
   snsYoutube:
-    "https://www.figma.com/api/mcp/asset/34701a20-c5f0-437e-b0d2-af915032c258",
+    "/figma/34701a20-c5f0-437e-b0d2-af915032c258.svg",
   snsNaver:
-    "https://www.figma.com/api/mcp/asset/c2fcc6c1-716e-4069-81f6-fe156334d955",
+    "/figma/c2fcc6c1-716e-4069-81f6-fe156334d955.svg",
 };

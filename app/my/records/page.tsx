@@ -1,7 +1,7 @@
 "use client";
 
-import Link from "next/link";
-import { useState } from "react";
+import { useRouter } from "next/navigation";
+import { useEffect, useMemo, useState } from "react";
 import { motion, AnimatePresence } from "motion/react";
 import { StatusBar } from "@/components/StatusBar";
 import { IconBack } from "@/components/PlayerIcons";
@@ -12,104 +12,51 @@ import {
   softSpring,
   staggerContainer,
 } from "@/lib/motion";
+import {
+  SEED_RECORDS,
+  getAllRecords,
+  type RecordType,
+  type SessionRecord,
+} from "@/lib/records";
 
 type Range = "7d" | "30d" | "all";
+type TypeFilter = "all" | RecordType;
 
-type Record = {
-  id: string;
-  date: string;
-  day: string;
-  title: string;
-  teacher: string;
-  duration: string;
-  overall: number;
-  comfort: number;
-  equanimity: number;
-  clarity: number;
-  mood: "rising" | "steady" | "resting";
-};
-
-const ALL_RECORDS: Record[] = [
-  {
-    id: "r-1",
-    date: "2026-04-18",
-    day: "오늘",
-    title: "봄바람 호흡",
-    teacher: "이정은",
-    duration: "15분",
-    overall: 82,
-    comfort: 84,
-    equanimity: 81,
-    clarity: 80,
-    mood: "rising",
-  },
-  {
-    id: "r-2",
-    date: "2026-04-17",
-    day: "어제",
-    title: "불안과 멀어지는 법",
-    teacher: "김주환",
-    duration: "10분",
-    overall: 74,
-    comfort: 76,
-    equanimity: 72,
-    clarity: 73,
-    mood: "steady",
-  },
-  {
-    id: "r-3",
-    date: "2026-04-15",
-    day: "3일 전",
-    title: "잠들기 전 호흡 명상",
-    teacher: "장진영",
-    duration: "12분",
-    overall: 88,
-    comfort: 90,
-    equanimity: 89,
-    clarity: 85,
-    mood: "resting",
-  },
-  {
-    id: "r-4",
-    date: "2026-04-12",
-    day: "지난주",
-    title: "집중이 필요한 순간",
-    teacher: "이정은",
-    duration: "8분",
-    overall: 71,
-    comfort: 68,
-    equanimity: 72,
-    clarity: 74,
-    mood: "rising",
-  },
-  {
-    id: "r-5",
-    date: "2026-04-05",
-    day: "2주 전",
-    title: "감정 돌보기",
-    teacher: "김주환",
-    duration: "15분",
-    overall: 79,
-    comfort: 80,
-    equanimity: 79,
-    clarity: 78,
-    mood: "steady",
-  },
-];
-
-function filterRecords(range: Range): Record[] {
+function filterByRange(records: SessionRecord[], range: Range): SessionRecord[] {
   const now = new Date("2026-04-18");
-  if (range === "all") return ALL_RECORDS;
+  if (range === "all") return records;
   const limit = range === "7d" ? 7 : 30;
-  return ALL_RECORDS.filter((r) => {
+  return records.filter((r) => {
     const diff = (now.getTime() - new Date(r.date).getTime()) / 86400000;
     return diff <= limit;
   });
 }
 
 export default function RecordsPage() {
+  const router = useRouter();
   const [range, setRange] = useState<Range>("7d");
-  const records = filterRecords(range);
+  const [typeFilter, setTypeFilter] = useState<TypeFilter>("all");
+  // SSR uses seed only; real data (incl. user-saved solo sessions) loads on mount
+  const [all, setAll] = useState<SessionRecord[]>(SEED_RECORDS);
+
+  useEffect(() => {
+    setAll(getAllRecords());
+  }, []);
+
+  const records = useMemo(() => {
+    const ranged = filterByRange(all, range);
+    return typeFilter === "all"
+      ? ranged
+      : ranged.filter((r) => r.type === typeFilter);
+  }, [all, range, typeFilter]);
+
+  const handleBack = () => {
+    if (typeof window !== "undefined" && window.history.length > 1) {
+      router.back();
+    } else {
+      router.push("/my");
+    }
+  };
 
   const avgOverall =
     records.length > 0
@@ -139,13 +86,13 @@ export default function RecordsPage() {
         className="relative z-10 flex items-center justify-between px-[20px] pt-[8px] pb-[12px]"
       >
         <motion.div {...iconPress}>
-          <Link
-            href="/"
+          <button
+            onClick={handleBack}
             className="w-[24px] h-[24px] flex items-center justify-center"
             aria-label="뒤로"
           >
             <IconBack />
-          </Link>
+          </button>
         </motion.div>
         <span className="text-[11px] font-medium text-white/40 tracking-[0.4px] uppercase">
           My Records
@@ -211,43 +158,84 @@ export default function RecordsPage() {
 
         <motion.div
           variants={fadeSlideUp}
-          className="mt-[18px] inline-flex items-center p-[3px] rounded-full"
-          style={{
-            background: "rgba(255,255,255,0.04)",
-            border: "1px solid rgba(255,255,255,0.06)",
-          }}
+          className="mt-[18px] flex items-center gap-[8px] flex-wrap"
         >
-          {(["7d", "30d", "all"] as Range[]).map((r) => (
-            <button
-              key={r}
-              onClick={() => setRange(r)}
-              className="relative px-[14px] h-[28px] rounded-full text-[11.5px] font-medium transition-colors"
-              style={{
-                color:
-                  range === r
-                    ? "rgba(20,16,32,0.95)"
-                    : "rgba(255,255,255,0.6)",
-              }}
-            >
-              {range === r && (
-                <motion.span
-                  layoutId="range-pill"
-                  transition={softSpring}
-                  className="absolute inset-0 rounded-full bg-white/90"
-                />
-              )}
-              <span className="relative z-10">
-                {r === "7d" ? "7일" : r === "30d" ? "30일" : "전체"}
-              </span>
-            </button>
-          ))}
+          <div
+            className="inline-flex items-center p-[3px] rounded-full"
+            style={{
+              background: "rgba(255,255,255,0.04)",
+              border: "1px solid rgba(255,255,255,0.06)",
+            }}
+          >
+            {(["7d", "30d", "all"] as Range[]).map((r) => (
+              <button
+                key={r}
+                onClick={() => setRange(r)}
+                className="relative px-[14px] h-[28px] rounded-full text-[11.5px] font-medium transition-colors"
+                style={{
+                  color:
+                    range === r
+                      ? "rgba(20,16,32,0.95)"
+                      : "rgba(255,255,255,0.6)",
+                }}
+              >
+                {range === r && (
+                  <motion.span
+                    layoutId="range-pill"
+                    transition={softSpring}
+                    className="absolute inset-0 rounded-full bg-white/90"
+                  />
+                )}
+                <span className="relative z-10">
+                  {r === "7d" ? "7일" : r === "30d" ? "30일" : "전체"}
+                </span>
+              </button>
+            ))}
+          </div>
+
+          <div
+            className="inline-flex items-center p-[3px] rounded-full"
+            style={{
+              background: "rgba(255,255,255,0.04)",
+              border: "1px solid rgba(255,255,255,0.06)",
+            }}
+          >
+            {(
+              [
+                { k: "all", label: "전체" },
+                { k: "meditation", label: "명상" },
+                { k: "solo", label: "셀프" },
+              ] as { k: TypeFilter; label: string }[]
+            ).map((t) => (
+              <button
+                key={t.k}
+                onClick={() => setTypeFilter(t.k)}
+                className="relative px-[12px] h-[28px] rounded-full text-[11.5px] font-medium transition-colors"
+                style={{
+                  color:
+                    typeFilter === t.k
+                      ? "rgba(20,16,32,0.95)"
+                      : "rgba(255,255,255,0.6)",
+                }}
+              >
+                {typeFilter === t.k && (
+                  <motion.span
+                    layoutId="type-pill"
+                    transition={softSpring}
+                    className="absolute inset-0 rounded-full bg-white/90"
+                  />
+                )}
+                <span className="relative z-10">{t.label}</span>
+              </button>
+            ))}
+          </div>
         </motion.div>
       </motion.div>
 
       <div className="relative z-10 mt-[20px] px-[20px]">
         <AnimatePresence mode="wait">
           <motion.div
-            key={range}
+            key={`${range}-${typeFilter}`}
             variants={staggerContainer(0.05)}
             initial="hidden"
             animate="show"
@@ -290,7 +278,8 @@ function SummaryCell({
   );
 }
 
-function RecordCard({ record }: { record: Record }) {
+function RecordCard({ record }: { record: SessionRecord }) {
+  const isSolo = record.type === "solo";
   const moodColor =
     record.mood === "rising"
       ? "#7ce28e"
@@ -319,9 +308,23 @@ function RecordCard({ record }: { record: Record }) {
       }}
     >
       <div className="flex items-center justify-between">
-        <span className="text-[10.5px] text-white/45 tracking-[0.2px]">
-          {record.day} · {record.duration}
-        </span>
+        <div className="flex items-center gap-[6px]">
+          <span
+            className="text-[9.5px] font-semibold px-[7px] h-[18px] rounded-full flex items-center tracking-[-0.1px]"
+            style={{
+              background: isSolo
+                ? "rgba(200,188,255,0.18)"
+                : "rgba(124,226,142,0.16)",
+              color: isSolo ? "#c8bcff" : "#7ce28e",
+              border: `1px solid ${isSolo ? "rgba(200,188,255,0.35)" : "rgba(124,226,142,0.3)"}`,
+            }}
+          >
+            {isSolo ? "셀프 뇌파" : "명상"}
+          </span>
+          <span className="text-[10.5px] text-white/45 tracking-[0.2px]">
+            {record.day} · {record.duration}
+          </span>
+        </div>
         <span
           className="flex items-center gap-[4px] text-[10px] font-medium px-[7px] h-[18px] rounded-full"
           style={{
@@ -342,9 +345,17 @@ function RecordCard({ record }: { record: Record }) {
           <h3 className="text-[16px] font-semibold text-white leading-[22px] tracking-[-0.3px] truncate">
             {record.title}
           </h3>
-          <p className="text-[12px] text-white/45 leading-[16px] mt-[1px]">
-            {record.teacher} 선생님
-          </p>
+          {isSolo ? (
+            record.note && (
+              <p className="text-[12px] text-white/45 leading-[16px] mt-[1px] line-clamp-1">
+                {record.note}
+              </p>
+            )
+          ) : (
+            <p className="text-[12px] text-white/45 leading-[16px] mt-[1px]">
+              {record.teacher} 선생님
+            </p>
+          )}
         </div>
         <div className="flex items-baseline gap-[3px]">
           <span className="text-[28px] font-bold text-white tabular-nums leading-none tracking-[-0.8px]">

@@ -1,117 +1,117 @@
 export const assets = {
   heroImage:
-    "https://www.figma.com/api/mcp/asset/876f4edd-b5c6-4ff7-a1aa-a80960ae8dd9",
-  logo: "https://www.figma.com/api/mcp/asset/8e0cc397-d327-4cb5-ad72-a3401aee5c01",
-  bell: "https://www.figma.com/api/mcp/asset/98faedca-f12f-4487-b184-9dc781e15d80",
+    "/figma/876f4edd-b5c6-4ff7-a1aa-a80960ae8dd9.jpg",
+  logo: "/figma/8e0cc397-d327-4cb5-ad72-a3401aee5c01.svg",
+  bell: "/figma/98faedca-f12f-4487-b184-9dc781e15d80.svg",
   pageIndicator:
-    "https://www.figma.com/api/mcp/asset/a3377836-b66b-4da4-8b7d-d6c6861f2755",
+    "/figma/a3377836-b66b-4da4-8b7d-d6c6861f2755.svg",
   kaistBanner:
-    "https://www.figma.com/api/mcp/asset/070ebacd-cf0a-42e1-afd3-7e6eecf9118f",
+    "/figma/070ebacd-cf0a-42e1-afd3-7e6eecf9118f.jpg",
 
   // Status bar (Figma originals) - 1:423
   statusSignal:
-    "https://www.figma.com/api/mcp/asset/2247a9fe-3bd5-46e4-a0a4-ce86e67c931a",
+    "/figma/2247a9fe-3bd5-46e4-a0a4-ce86e67c931a.svg",
   statusWifi:
-    "https://www.figma.com/api/mcp/asset/8f04a884-a6af-43cb-8f8b-1ccb124cb605",
+    "/figma/8f04a884-a6af-43cb-8f8b-1ccb124cb605.svg",
   statusBatteryLevels:
-    "https://www.figma.com/api/mcp/asset/99920a9d-034d-4cc4-badf-920ec2f1c2c1",
+    "/figma/99920a9d-034d-4cc4-badf-920ec2f1c2c1.svg",
   statusBatteryFrame:
-    "https://www.figma.com/api/mcp/asset/71ad46d4-57ef-45ca-bbd1-584a5a3ed18c",
+    "/figma/71ad46d4-57ef-45ca-bbd1-584a5a3ed18c.svg",
 
   // Bottom nav icons (Figma originals) - 1:423
   navHome:
-    "https://www.figma.com/api/mcp/asset/aec69f9a-6f5c-4056-b838-b32d429f6741",
+    "/figma/aec69f9a-6f5c-4056-b838-b32d429f6741.svg",
   navSearch:
-    "https://www.figma.com/api/mcp/asset/f0b8c04d-1243-423f-8cbe-5c0db144a641",
+    "/figma/f0b8c04d-1243-423f-8cbe-5c0db144a641.svg",
   navHabit:
-    "https://www.figma.com/api/mcp/asset/c68d1e3e-d1d6-45df-bb63-a2296fdab652",
+    "/figma/c68d1e3e-d1d6-45df-bb63-a2296fdab652.svg",
   navSleep:
-    "https://www.figma.com/api/mcp/asset/8ae175bc-9a5e-4a21-b85d-cb771de6924f",
+    "/figma/8ae175bc-9a5e-4a21-b85d-cb771de6924f.svg",
 
   // Player icons (Figma originals) - 1:939
   playerBack:
-    "https://www.figma.com/api/mcp/asset/bead7df5-f014-4ab3-b8a6-66526fa365d4",
+    "/figma/bead7df5-f014-4ab3-b8a6-66526fa365d4.svg",
   playerLike:
-    "https://www.figma.com/api/mcp/asset/25a6394c-1ef6-420f-8b09-17a767f5852b",
+    "/figma/25a6394c-1ef6-420f-8b09-17a767f5852b.svg",
   playerShare:
-    "https://www.figma.com/api/mcp/asset/2ae04c0b-68ee-4ddf-ac7f-137e92c34bbe",
+    "/figma/2ae04c0b-68ee-4ddf-ac7f-137e92c34bbe.svg",
   playerBgm:
-    "https://www.figma.com/api/mcp/asset/e27bcd36-f2ba-4f3e-834d-6f7847ae7a32",
+    "/figma/e27bcd36-f2ba-4f3e-834d-6f7847ae7a32.svg",
   playerPlayCircle:
-    "https://www.figma.com/api/mcp/asset/dda4d350-70aa-4c81-8695-60fd97fad9e7",
+    "/figma/dda4d350-70aa-4c81-8695-60fd97fad9e7.svg",
   playerPlayTriangle:
-    "https://www.figma.com/api/mcp/asset/647247e6-903d-4edf-9203-d84be59bd2d1",
+    "/figma/647247e6-903d-4edf-9203-d84be59bd2d1.svg",
   playerRepeatArrow1:
-    "https://www.figma.com/api/mcp/asset/2a1dec01-ea96-48f8-9a99-182335e3f38c",
+    "/figma/2a1dec01-ea96-48f8-9a99-182335e3f38c.svg",
   playerRepeatArrow2:
-    "https://www.figma.com/api/mcp/asset/49da0157-631e-4b78-b5b1-153dacee5900",
+    "/figma/49da0157-631e-4b78-b5b1-153dacee5900.svg",
   playerFull:
-    "https://www.figma.com/api/mcp/asset/44007a3d-b474-4431-9f11-49b94b590cbd",
+    "/figma/44007a3d-b474-4431-9f11-49b94b590cbd.svg",
   playerProgressDot:
-    "https://www.figma.com/api/mcp/asset/503380bb-a215-4581-877e-b4da7297b265",
+    "/figma/503380bb-a215-4581-877e-b4da7297b265.svg",
 
   // Fullscreen player icons (Figma originals) - 1:910
   playerPauseCircle:
-    "https://www.figma.com/api/mcp/asset/d12c2b62-a118-4d8a-adc9-93d3c579c3e1",
+    "/figma/d12c2b62-a118-4d8a-adc9-93d3c579c3e1.svg",
   playerDownload:
-    "https://www.figma.com/api/mcp/asset/a54026f9-6f57-46cd-b8ca-0d9659e196d5",
+    "/figma/a54026f9-6f57-46cd-b8ca-0d9659e196d5.svg",
   playerAdd:
-    "https://www.figma.com/api/mcp/asset/68abbea4-eed3-4197-ab72-7dbb0d31774f",
+    "/figma/68abbea4-eed3-4197-ab72-7dbb0d31774f.svg",
   playerSkipBack:
-    "https://www.figma.com/api/mcp/asset/9da75691-f27d-4c27-b6e3-e8c78007aaba",
+    "/figma/9da75691-f27d-4c27-b6e3-e8c78007aaba.svg",
   playerSkipForward:
-    "https://www.figma.com/api/mcp/asset/fee924f4-c332-4bc1-9821-c44cd7622198",
+    "/figma/fee924f4-c332-4bc1-9821-c44cd7622198.svg",
   playerChevronCircle:
-    "https://www.figma.com/api/mcp/asset/43dee9fc-c2e0-4b3e-9117-d4fb8bead828",
+    "/figma/43dee9fc-c2e0-4b3e-9117-d4fb8bead828.svg",
   playerChevronArrow:
-    "https://www.figma.com/api/mcp/asset/2a62967b-f27b-4729-8a5e-dbe04eab538c",
+    "/figma/2a62967b-f27b-4729-8a5e-dbe04eab538c.svg",
   playerSkipPlay:
-    "https://www.figma.com/api/mcp/asset/0540b975-de44-47ea-b5c6-1055ada6450a",
+    "/figma/0540b975-de44-47ea-b5c6-1055ada6450a.svg",
 
   // meditation thumbnails
   thumb1:
-    "https://www.figma.com/api/mcp/asset/4b3ccb81-ac5d-4679-8c7f-57441848d2ee",
+    "/figma/4b3ccb81-ac5d-4679-8c7f-57441848d2ee.png",
   thumb2:
-    "https://www.figma.com/api/mcp/asset/f95f36b1-45c4-4b91-812e-9e76b8afe493",
+    "/figma/f95f36b1-45c4-4b91-812e-9e76b8afe493.png",
   thumb3:
-    "https://www.figma.com/api/mcp/asset/39e441c8-5aeb-42fe-ad23-0215c7fd49d2",
+    "/figma/39e441c8-5aeb-42fe-ad23-0215c7fd49d2.jpg",
   thumb4:
-    "https://www.figma.com/api/mcp/asset/049cd801-1ef0-492c-81b3-7124ccacd874",
+    "/figma/049cd801-1ef0-492c-81b3-7124ccacd874.png",
   thumb5:
-    "https://www.figma.com/api/mcp/asset/98ae6b7a-c648-465f-be7c-58ca2bfb5e2b",
+    "/figma/98ae6b7a-c648-465f-be7c-58ca2bfb5e2b.png",
   thumb6:
-    "https://www.figma.com/api/mcp/asset/8385f259-a61a-406d-aea9-f1e843c36e65",
+    "/figma/8385f259-a61a-406d-aea9-f1e843c36e65.png",
   thumb7:
-    "https://www.figma.com/api/mcp/asset/8761734a-4769-40be-b336-7fc68016778b",
+    "/figma/8761734a-4769-40be-b336-7fc68016778b.png",
   thumb8:
-    "https://www.figma.com/api/mcp/asset/2900dcca-f446-4933-b3b4-aec50f7352f8",
+    "/figma/2900dcca-f446-4933-b3b4-aec50f7352f8.png",
 
   // breathing circle backgrounds
   breatheBg:
-    "https://www.figma.com/api/mcp/asset/82842289-de00-4163-93bd-a6e76107d0c0",
+    "/figma/82842289-de00-4163-93bd-a6e76107d0c0.jpg",
   selfCalmBg:
-    "https://www.figma.com/api/mcp/asset/ee6a1c2f-b538-4add-98b3-6744c76337c8",
+    "/figma/ee6a1c2f-b538-4add-98b3-6744c76337c8.png",
 
   // teachers
   teacher1:
-    "https://www.figma.com/api/mcp/asset/550cd806-f0cc-4c8b-9265-3b1b98e021e0",
+    "/figma/550cd806-f0cc-4c8b-9265-3b1b98e021e0.jpg",
   teacher2:
-    "https://www.figma.com/api/mcp/asset/889d442f-9c2e-4023-80b0-658115fad4e3",
+    "/figma/889d442f-9c2e-4023-80b0-658115fad4e3.jpg",
   teacher3:
-    "https://www.figma.com/api/mcp/asset/3fe70438-0513-46d4-8479-1320f0885e4e",
+    "/figma/3fe70438-0513-46d4-8479-1320f0885e4e.png",
   teacher4:
-    "https://www.figma.com/api/mcp/asset/2900dcca-f446-4933-b3b4-aec50f7352f8",
+    "/figma/2900dcca-f446-4933-b3b4-aec50f7352f8.png",
 
   // fullscreen player background
   fullscreenBg:
-    "https://www.figma.com/api/mcp/asset/6065767a-fa67-4ea2-b1d6-a5f11ef58428",
+    "/figma/6065767a-fa67-4ea2-b1d6-a5f11ef58428.jpg",
   // related content extras
   related1:
-    "https://www.figma.com/api/mcp/asset/ae0deed5-a9b3-4b0e-ac68-20ccf1b2ba4f",
+    "/figma/ae0deed5-a9b3-4b0e-ac68-20ccf1b2ba4f.jpg",
   related2:
-    "https://www.figma.com/api/mcp/asset/bbf27b6b-8932-4867-9024-3ada4c7de6c7",
+    "/figma/bbf27b6b-8932-4867-9024-3ada4c7de6c7.jpg",
   teacherAvatar:
-    "https://www.figma.com/api/mcp/asset/02f78af0-63fd-4e67-bf09-d80cb7e72bb1",
+    "/figma/02f78af0-63fd-4e67-bf09-d80cb7e72bb1.jpg",
 };
 
 export type MeditationItem = {

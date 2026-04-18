@@ -1,6 +1,7 @@
 import type { Metadata } from "next";
 import "./globals.css";
 import { MotionProvider } from "@/components/MotionProvider";
+import { BrainConnection } from "@/components/BrainConnection";
 
 export const metadata: Metadata = {
   title: "HARU",
@@ -26,6 +27,17 @@ export default function RootLayout({
       </head>
       <body className="min-h-full flex flex-col bg-black">
         <MotionProvider>{children}</MotionProvider>
+        {/*
+         * Global overlay for LINK band connection state.
+         * - Wraps BrainConnection in a fixed, viewport-centered 375-wide shell
+         *   so the badge and demo affordances sit at the same coordinates on
+         *   every route (home, meditation, my, records, learn, …).
+         * - `pointer-events-none` lets page content underneath remain clickable;
+         *   the badge and buttons inside re-enable pointer events themselves.
+         */}
+        <div className="pointer-events-none fixed inset-0 z-40 mx-auto max-w-[375px]">
+          <BrainConnection />
+        </div>
       </body>
     </html>
   );
