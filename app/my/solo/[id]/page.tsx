@@ -140,6 +140,7 @@ export default function SoloReportPage({
             </h1>
             <p className="mt-[4px] text-[12.5px] text-white/55 leading-[18px]">
               셀프 세션 · {record.duration}
+              {record.startTime ? ` · 시작 ${formatTime(record.startTime)}` : ""}
             </p>
           </motion.div>
 
@@ -149,8 +150,8 @@ export default function SoloReportPage({
             className="mt-[22px] rounded-[24px] p-[22px] relative overflow-hidden"
             style={{
               background:
-                "linear-gradient(160deg, rgba(123,95,255,0.16) 0%, rgba(0,184,212,0.08) 100%)",
-              border: "1px solid rgba(123,95,255,0.24)",
+                "linear-gradient(160deg, rgba(123,95,255,0.18) 0%, rgba(0,184,212,0.09) 100%)",
+              boxShadow: "0 8px 32px rgba(0,0,0,0.35)",
             }}
           >
             <div className="flex items-baseline justify-between">
@@ -177,8 +178,8 @@ export default function SoloReportPage({
             variants={fadeSlideUp}
             className="mt-[16px] rounded-[20px] p-[20px]"
             style={{
-              background: "#13111c",
-              border: "1px solid rgba(255,255,255,0.05)",
+              background: "#151221",
+              boxShadow: "0 4px 24px rgba(0,0,0,0.4)",
             }}
           >
             <div className="flex items-center justify-between mb-[12px]">
@@ -206,10 +207,7 @@ export default function SoloReportPage({
             <motion.div
               variants={fadeSlideUp}
               className="mt-[16px] rounded-[20px] p-[18px]"
-              style={{
-                background: "rgba(255,255,255,0.03)",
-                border: "1px solid rgba(255,255,255,0.05)",
-              }}
+              style={{ background: "rgba(255,255,255,0.06)" }}
             >
               <p className="text-[11px] font-semibold text-white/55 tracking-[0.3px] uppercase mb-[8px]">
                 메모
@@ -475,4 +473,11 @@ function formatDate(iso: string) {
   const day = d.getDate();
   const w = WEEKDAY[d.getDay()];
   return `${d.getFullYear()}년 ${m}월 ${day}일 (${w})`;
+}
+
+function formatTime(t: string) {
+  const [h, m] = t.split(":").map(Number);
+  const ampm = h < 12 ? "오전" : "오후";
+  const hh = h === 0 ? 12 : h > 12 ? h - 12 : h;
+  return `${ampm} ${hh}:${String(m).padStart(2, "0")}`;
 }

@@ -52,7 +52,9 @@
       "Bash(tee /tmp/haru-vercel3.log)",
       "Bash(tee /tmp/haru-vercel4.log)",
       "Bash(git add *)",
-      "Bash(git push *)"
+      "Bash(git push *)",
+      "WebSearch",
+      "mcp__plugin_oh-my-claudecode_t__ast_grep_search"
     ]
   }
 }

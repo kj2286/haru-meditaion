@@ -140,8 +140,8 @@ export default function LinkReportPage() {
           className="mt-[20px] w-full rounded-[18px] p-[18px] flex items-center gap-[14px] text-left"
           style={{
             background:
-              "linear-gradient(135deg, rgba(158,255,200,0.1) 0%, rgba(166,153,252,0.08) 100%)",
-            border: "1px solid rgba(166,153,252,0.22)",
+              "linear-gradient(135deg, rgba(158,255,200,0.12) 0%, rgba(166,153,252,0.10) 100%)",
+            boxShadow: "0 4px 24px rgba(0,0,0,0.3)",
           }}
           aria-label="지금 뇌파 측정 시작"
         >
@@ -313,10 +313,10 @@ export default function LinkReportPage() {
           variants={fadeSlideUp}
           className="mt-[14px] rounded-[22px] p-[20px]"
           style={{
-            background: "rgba(38,36,49,0.55)",
-            border: "1px solid rgba(166,153,252,0.18)",
+            background: "rgba(38,36,55,0.7)",
             backdropFilter: "blur(10px)",
             WebkitBackdropFilter: "blur(10px)",
+            boxShadow: "0 4px 20px rgba(0,0,0,0.3)",
           }}
         >
           <div className="flex items-center gap-[8px] mb-[12px]">

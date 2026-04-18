@@ -13,6 +13,13 @@ import {
 import { ease, fadeSlideUp, iconPress, staggerContainer } from "@/lib/motion";
 import { synthesizeMetricSeries } from "../page";
 
+function formatTime(t: string) {
+  const [h, m] = t.split(":").map(Number);
+  const ampm = h < 12 ? "오전" : "오후";
+  const hh = h === 0 ? 12 : h > 12 ? h - 12 : h;
+  return `${ampm} ${hh}:${String(m).padStart(2, "0")}`;
+}
+
 const METRIC_COLOR = {
   comfort: "#34c759",
   equanimity: "#7b5fff",
@@ -119,16 +126,14 @@ export default function SoloDetailPage({
           className="text-[12px] text-white/45 mb-[18px]"
         >
           {record.title} · {record.duration}
+          {record.startTime ? ` · 시작 ${formatTime(record.startTime)}` : ""}
         </motion.p>
 
         {/* Overview — all 3 lines combined */}
         <motion.div
           variants={fadeSlideUp}
           className="rounded-[18px] p-[16px] mb-[6px]"
-          style={{
-            background: "rgba(255,255,255,0.04)",
-            border: "1px solid rgba(255,255,255,0.06)",
-          }}
+          style={{ background: "rgba(255,255,255,0.07)", boxShadow: "0 4px 20px rgba(0,0,0,0.3)" }}
         >
           <p className="text-[12px] font-semibold text-white/65 mb-[10px]">
             전체 변화
@@ -247,10 +252,7 @@ function MetricSection({
   return (
     <div
       className="mt-[14px] rounded-[18px] p-[16px]"
-      style={{
-        background: "rgba(255,255,255,0.03)",
-        border: "1px solid rgba(255,255,255,0.05)",
-      }}
+      style={{ background: "rgba(255,255,255,0.055)" }}
     >
       {/* Section header */}
       <div className="flex items-baseline justify-between mb-[12px]">

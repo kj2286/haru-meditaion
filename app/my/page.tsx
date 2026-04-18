@@ -408,10 +408,10 @@ export default function MyPage() {
             className="flex items-center gap-[10px] h-[44px] px-[12px] rounded-[14px]"
             style={{
               background:
-                "linear-gradient(135deg, rgba(255,255,255,0.14) 0%, rgba(255,255,255,0.06) 100%)",
-              border: "1px solid rgba(255,255,255,0.16)",
+                "linear-gradient(135deg, rgba(255,255,255,0.13) 0%, rgba(255,255,255,0.07) 100%)",
               backdropFilter: "blur(10px)",
               WebkitBackdropFilter: "blur(10px)",
+              boxShadow: "0 2px 16px rgba(0,0,0,0.35)",
             }}
           >
             <span

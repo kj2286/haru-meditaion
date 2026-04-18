@@ -29,6 +29,8 @@ export type SessionRecord = {
   meditationId?: string;
   /** e.g. "15분" */
   duration: string;
+  /** Session start time in "HH:MM" 24h format */
+  startTime?: string;
   overall: number;
   comfort: number;
   equanimity: number;
@@ -49,6 +51,7 @@ export const SEED_RECORDS: SessionRecord[] = [
     teacher: "이정은",
     meditationId: "s1",
     duration: "15분",
+    startTime: "07:12",
     overall: 82,
     comfort: 84,
     equanimity: 81,
@@ -64,6 +67,7 @@ export const SEED_RECORDS: SessionRecord[] = [
     teacher: "김주환",
     meditationId: "s2",
     duration: "10분",
+    startTime: "22:08",
     overall: 74,
     comfort: 76,
     equanimity: 72,
@@ -76,7 +80,8 @@ export const SEED_RECORDS: SessionRecord[] = [
     date: "2026-04-16",
     day: "2일 전",
     title: "자기 전 셀프 세션",
-    duration: "7분",
+    duration: "15분",
+    startTime: "23:14",
     overall: 78,
     comfort: 80,
     equanimity: 82,
@@ -93,6 +98,7 @@ export const SEED_RECORDS: SessionRecord[] = [
     teacher: "장진영",
     meditationId: "p1",
     duration: "12분",
+    startTime: "23:30",
     overall: 88,
     comfort: 90,
     equanimity: 89,
@@ -108,6 +114,7 @@ export const SEED_RECORDS: SessionRecord[] = [
     teacher: "이정은",
     meditationId: "n1",
     duration: "8분",
+    startTime: "08:45",
     overall: 71,
     comfort: 68,
     equanimity: 72,
@@ -121,6 +128,7 @@ export const SEED_RECORDS: SessionRecord[] = [
     day: "2주 전",
     title: "산책 후 정리",
     duration: "5분",
+    startTime: "16:52",
     overall: 69,
     comfort: 72,
     equanimity: 70,

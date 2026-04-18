@@ -259,9 +259,7 @@ function SoloTile({ r }: { r: SessionRecord }) {
         aria-label={`${r.title} 분석 리포트 보기`}
         className="relative w-full aspect-[1/1] rounded-[14px] overflow-hidden block"
         style={{
-          background:
-            "linear-gradient(160deg, #1c172b 0%, #100c1c 100%)",
-          border: "1px solid rgba(255,255,255,0.06)",
+          background: "linear-gradient(160deg, #1c172b 0%, #100c1c 100%)",
         }}
       >
         <SoloDreamRings
@@ -270,7 +268,7 @@ function SoloTile({ r }: { r: SessionRecord }) {
           clarity={r.clarity}
         />
         <div className="absolute top-[8px] left-[8px] flex items-center gap-[3px] h-[18px] px-[6px] rounded-full z-20"
-          style={{ background: "rgba(255,255,255,0.06)", border: "1px solid rgba(255,255,255,0.08)" }}>
+          style={{ background: "rgba(255,255,255,0.10)" }}>
           <span className="text-[9px] font-bold tracking-[0.4px] uppercase text-white/70">Solo</span>
         </div>
         <div
