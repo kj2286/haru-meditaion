@@ -25,6 +25,12 @@ const METRIC_COLOR = {
   clarity: "#00b8d4",
 };
 
+const MEDITATION_COLOR = {
+  outer: "#b9a5ff",
+  mid: "#c5b5ff",
+  inner: "#d4c8ff",
+};
+
 const TODAY_KEY = "2026-04-18";
 const WEEKDAY_KR = ["일", "월", "화", "수", "목", "금", "토"] as const;
 
@@ -106,6 +112,8 @@ type DayCell = {
   kind: "pad" | "past" | "today" | "future";
   records: SessionRecord[];
   metrics?: { comfort: number; equanimity: number; clarity: number };
+  hasSolo: boolean;
+  hasMeditation: boolean;
 };
 
 function pad2(n: number) {
@@ -134,35 +142,33 @@ function buildMonthCells(
 
   for (let i = firstDayIdx - 1; i >= 0; i--) {
     const d = new Date(year, month - 1, -i);
-    cells.push({ day: d.getDate(), kind: "pad", records: [] });
+    cells.push({ day: d.getDate(), kind: "pad", records: [], hasSolo: false, hasMeditation: false });
   }
 
   for (let i = 1; i <= last.getDate(); i++) {
     const d = new Date(year, month - 1, i);
     const key = `${year}-${pad2(month)}-${pad2(i)}`;
     const dayRecs = byDate.get(key) ?? [];
+    const hasSolo = dayRecs.some((r) => r.type === "solo");
+    const hasMeditation = dayRecs.some((r) => r.type === "meditation");
+    // For combined days, use solo metrics; otherwise use all records
+    const soloRecs = hasSolo ? dayRecs.filter((r) => r.type === "solo") : dayRecs;
     const metrics =
-      dayRecs.length > 0
+      soloRecs.length > 0
         ? {
-            comfort: Math.round(
-              dayRecs.reduce((s, r) => s + r.comfort, 0) / dayRecs.length,
-            ),
-            equanimity: Math.round(
-              dayRecs.reduce((s, r) => s + r.equanimity, 0) / dayRecs.length,
-            ),
-            clarity: Math.round(
-              dayRecs.reduce((s, r) => s + r.clarity, 0) / dayRecs.length,
-            ),
+            comfort: Math.round(soloRecs.reduce((s, r) => s + r.comfort, 0) / soloRecs.length),
+            equanimity: Math.round(soloRecs.reduce((s, r) => s + r.equanimity, 0) / soloRecs.length),
+            clarity: Math.round(soloRecs.reduce((s, r) => s + r.clarity, 0) / soloRecs.length),
           }
         : undefined;
     const kind: DayCell["kind"] =
       key === todayKey ? "today" : d.getTime() < today.getTime() ? "past" : "future";
-    cells.push({ day: i, dateKey: key, kind, records: dayRecs, metrics });
+    cells.push({ day: i, dateKey: key, kind, records: dayRecs, metrics, hasSolo, hasMeditation });
   }
 
   let nextDay = 1;
   while (cells.length % 7 !== 0) {
-    cells.push({ day: nextDay++, kind: "pad", records: [] });
+    cells.push({ day: nextDay++, kind: "pad", records: [], hasSolo: false, hasMeditation: false });
   }
 
   return cells;
@@ -199,8 +205,13 @@ function MiniRingCell({
         ? "#ffffff"
         : "rgba(0,0,0,0.78)";
 
-  const trackColor = (metricColor: string) =>
-    isPad ? "rgba(0,0,0,0.06)" : `${metricColor}22`;
+  const isMeditationOnly = !cell.hasSolo && cell.hasMeditation;
+  const ringColors = isMeditationOnly
+    ? [MEDITATION_COLOR.outer, MEDITATION_COLOR.mid, MEDITATION_COLOR.inner]
+    : [METRIC_COLOR.comfort, METRIC_COLOR.equanimity, METRIC_COLOR.clarity];
+
+  const trackColor = (color: string) =>
+    isPad ? "rgba(0,0,0,0.06)" : `${color}22`;
 
   return (
     <motion.button
@@ -243,61 +254,24 @@ function MiniRingCell({
         className="-rotate-90"
         aria-hidden
       >
-        {/* Tracks always drawn so the footprint stays stable across the grid */}
-        <circle
-          cx={CX}
-          cy={CX}
-          r={R_OUTER}
-          stroke={trackColor(METRIC_COLOR.comfort)}
-          strokeWidth={STROKE}
-          fill="none"
-        />
-        <circle
-          cx={CX}
-          cy={CX}
-          r={R_MID}
-          stroke={trackColor(METRIC_COLOR.equanimity)}
-          strokeWidth={STROKE}
-          fill="none"
-        />
-        <circle
-          cx={CX}
-          cy={CX}
-          r={R_INNER}
-          stroke={trackColor(METRIC_COLOR.clarity)}
-          strokeWidth={STROKE}
-          fill="none"
-        />
+        <circle cx={CX} cy={CX} r={R_OUTER} stroke={trackColor(ringColors[0])} strokeWidth={STROKE} fill="none" />
+        <circle cx={CX} cy={CX} r={R_MID} stroke={trackColor(ringColors[1])} strokeWidth={STROKE} fill="none" />
+        <circle cx={CX} cy={CX} r={R_INNER} stroke={trackColor(ringColors[2])} strokeWidth={STROKE} fill="none" />
         {hasData && !isPad && (
           <>
             <circle
-              cx={CX}
-              cy={CX}
-              r={R_OUTER}
-              stroke={METRIC_COLOR.comfort}
-              strokeWidth={STROKE}
-              strokeLinecap="round"
-              fill="none"
+              cx={CX} cy={CX} r={R_OUTER}
+              stroke={ringColors[0]} strokeWidth={STROKE} strokeLinecap="round" fill="none"
               strokeDasharray={`${circ(R_OUTER) * pct(cell.metrics!.comfort)} ${circ(R_OUTER)}`}
             />
             <circle
-              cx={CX}
-              cy={CX}
-              r={R_MID}
-              stroke={METRIC_COLOR.equanimity}
-              strokeWidth={STROKE}
-              strokeLinecap="round"
-              fill="none"
+              cx={CX} cy={CX} r={R_MID}
+              stroke={ringColors[1]} strokeWidth={STROKE} strokeLinecap="round" fill="none"
               strokeDasharray={`${circ(R_MID) * pct(cell.metrics!.equanimity)} ${circ(R_MID)}`}
             />
             <circle
-              cx={CX}
-              cy={CX}
-              r={R_INNER}
-              stroke={METRIC_COLOR.clarity}
-              strokeWidth={STROKE}
-              strokeLinecap="round"
-              fill="none"
+              cx={CX} cy={CX} r={R_INNER}
+              stroke={ringColors[2]} strokeWidth={STROKE} strokeLinecap="round" fill="none"
               strokeDasharray={`${circ(R_INNER) * pct(cell.metrics!.clarity)} ${circ(R_INNER)}`}
             />
           </>
@@ -307,29 +281,28 @@ function MiniRingCell({
   );
 }
 
-function MetricLegend() {
-  const items: Array<{ label: string; color: string }> = [
-    { label: "편안함", color: METRIC_COLOR.comfort },
-    { label: "평정심", color: METRIC_COLOR.equanimity },
-    { label: "명료함", color: METRIC_COLOR.clarity },
-  ];
+function MiniRingIcon({ colors }: { colors: [string, string, string] }) {
+  const SIZE = 16, CX = 8, STROKE = 1.8;
   return (
-    <div className="flex items-center gap-[14px]">
-      {items.map((it) => (
-        <div key={it.label} className="flex items-center gap-[5px]">
-          <span
-            aria-hidden
-            className="w-[10px] h-[10px] rounded-full"
-            style={{
-              background: "white",
-              border: `2.2px solid ${it.color}`,
-            }}
-          />
-          <span className="text-[11px] font-medium text-black/65">
-            {it.label}
-          </span>
-        </div>
-      ))}
+    <svg width={SIZE} height={SIZE} viewBox={`0 0 ${SIZE} ${SIZE}`} className="-rotate-90" aria-hidden>
+      <circle cx={CX} cy={CX} r={5.5} stroke={colors[0]} strokeWidth={STROKE} fill="none" opacity="0.9" />
+      <circle cx={CX} cy={CX} r={3.5} stroke={colors[1]} strokeWidth={STROKE} fill="none" opacity="0.8" />
+      <circle cx={CX} cy={CX} r={1.5} stroke={colors[2]} strokeWidth={STROKE} fill="none" opacity="0.7" />
+    </svg>
+  );
+}
+
+function MetricLegend() {
+  return (
+    <div className="flex items-center gap-[16px]">
+      <div className="flex items-center gap-[5px]">
+        <MiniRingIcon colors={[METRIC_COLOR.comfort, METRIC_COLOR.equanimity, METRIC_COLOR.clarity]} />
+        <span className="text-[11px] font-medium text-black/65">뇌파+명상</span>
+      </div>
+      <div className="flex items-center gap-[5px]">
+        <MiniRingIcon colors={[MEDITATION_COLOR.outer, MEDITATION_COLOR.mid, MEDITATION_COLOR.inner]} />
+        <span className="text-[11px] font-medium text-black/65">명상만</span>
+      </div>
     </div>
   );
 }
@@ -560,14 +533,9 @@ export default function MyPage() {
                     4월
                   </p>
                 </div>
-                <div className="text-right">
-                  <p className="text-[10px] text-black/45 font-medium tracking-[-0.1px]">
-                    참여한 날
-                  </p>
-                  <p className="text-[16px] font-bold text-black tabular-nums tracking-[-0.2px]">
-                    {recordedDaysCount}일
-                  </p>
-                </div>
+                <p className="text-[16px] font-bold text-black tabular-nums tracking-[-0.2px]">
+                  {recordedDaysCount}일
+                </p>
               </div>
 
               {/* Legend */}
