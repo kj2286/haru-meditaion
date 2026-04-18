@@ -206,12 +206,8 @@ function MiniRingCell({
         : "rgba(0,0,0,0.78)";
 
   const isMeditationOnly = !cell.hasSolo && cell.hasMeditation;
-  const ringColors = isMeditationOnly
-    ? [MEDITATION_COLOR.outer, MEDITATION_COLOR.mid, MEDITATION_COLOR.inner]
-    : [METRIC_COLOR.comfort, METRIC_COLOR.equanimity, METRIC_COLOR.clarity];
-
-  const trackColor = (color: string) =>
-    isPad ? "rgba(0,0,0,0.06)" : `${color}22`;
+  const ringColors = [METRIC_COLOR.comfort, METRIC_COLOR.equanimity, METRIC_COLOR.clarity];
+  const trackColor = (color: string) => isPad ? "rgba(0,0,0,0.06)" : `${color}22`;
 
   return (
     <motion.button
@@ -247,65 +243,49 @@ function MiniRingCell({
         </span>
       </span>
 
-      <svg
-        width={SIZE}
-        height={SIZE}
-        viewBox={`0 0 ${SIZE} ${SIZE}`}
-        className="-rotate-90"
-        aria-hidden
-      >
-        <circle cx={CX} cy={CX} r={R_OUTER} stroke={trackColor(ringColors[0])} strokeWidth={STROKE} fill="none" />
-        <circle cx={CX} cy={CX} r={R_MID} stroke={trackColor(ringColors[1])} strokeWidth={STROKE} fill="none" />
-        <circle cx={CX} cy={CX} r={R_INNER} stroke={trackColor(ringColors[2])} strokeWidth={STROKE} fill="none" />
-        {hasData && !isPad && (
-          <>
-            <circle
-              cx={CX} cy={CX} r={R_OUTER}
-              stroke={ringColors[0]} strokeWidth={STROKE} strokeLinecap="round" fill="none"
-              strokeDasharray={`${circ(R_OUTER) * pct(cell.metrics!.comfort)} ${circ(R_OUTER)}`}
-            />
-            <circle
-              cx={CX} cy={CX} r={R_MID}
-              stroke={ringColors[1]} strokeWidth={STROKE} strokeLinecap="round" fill="none"
-              strokeDasharray={`${circ(R_MID) * pct(cell.metrics!.equanimity)} ${circ(R_MID)}`}
-            />
-            <circle
-              cx={CX} cy={CX} r={R_INNER}
-              stroke={ringColors[2]} strokeWidth={STROKE} strokeLinecap="round" fill="none"
-              strokeDasharray={`${circ(R_INNER) * pct(cell.metrics!.clarity)} ${circ(R_INNER)}`}
-            />
-          </>
-        )}
-      </svg>
+      {/* Meditation-only: single small dot */}
+      {isMeditationOnly ? (
+        <span
+          aria-hidden
+          className="w-[6px] h-[6px] rounded-full mb-[4px]"
+          style={{ background: MEDITATION_COLOR.outer, marginTop: 11 }}
+        />
+      ) : (
+        <svg
+          width={SIZE}
+          height={SIZE}
+          viewBox={`0 0 ${SIZE} ${SIZE}`}
+          className="-rotate-90"
+          aria-hidden
+        >
+          <circle cx={CX} cy={CX} r={R_OUTER} stroke={trackColor(ringColors[0])} strokeWidth={STROKE} fill="none" />
+          <circle cx={CX} cy={CX} r={R_MID} stroke={trackColor(ringColors[1])} strokeWidth={STROKE} fill="none" />
+          <circle cx={CX} cy={CX} r={R_INNER} stroke={trackColor(ringColors[2])} strokeWidth={STROKE} fill="none" />
+          {hasData && !isPad && (
+            <>
+              <circle
+                cx={CX} cy={CX} r={R_OUTER}
+                stroke={ringColors[0]} strokeWidth={STROKE} strokeLinecap="round" fill="none"
+                strokeDasharray={`${circ(R_OUTER) * pct(cell.metrics!.comfort)} ${circ(R_OUTER)}`}
+              />
+              <circle
+                cx={CX} cy={CX} r={R_MID}
+                stroke={ringColors[1]} strokeWidth={STROKE} strokeLinecap="round" fill="none"
+                strokeDasharray={`${circ(R_MID) * pct(cell.metrics!.equanimity)} ${circ(R_MID)}`}
+              />
+              <circle
+                cx={CX} cy={CX} r={R_INNER}
+                stroke={ringColors[2]} strokeWidth={STROKE} strokeLinecap="round" fill="none"
+                strokeDasharray={`${circ(R_INNER) * pct(cell.metrics!.clarity)} ${circ(R_INNER)}`}
+              />
+            </>
+          )}
+        </svg>
+      )}
     </motion.button>
   );
 }
 
-function MiniRingIcon({ colors }: { colors: [string, string, string] }) {
-  const SIZE = 16, CX = 8, STROKE = 1.8;
-  return (
-    <svg width={SIZE} height={SIZE} viewBox={`0 0 ${SIZE} ${SIZE}`} className="-rotate-90" aria-hidden>
-      <circle cx={CX} cy={CX} r={5.5} stroke={colors[0]} strokeWidth={STROKE} fill="none" opacity="0.9" />
-      <circle cx={CX} cy={CX} r={3.5} stroke={colors[1]} strokeWidth={STROKE} fill="none" opacity="0.8" />
-      <circle cx={CX} cy={CX} r={1.5} stroke={colors[2]} strokeWidth={STROKE} fill="none" opacity="0.7" />
-    </svg>
-  );
-}
-
-function MetricLegend() {
-  return (
-    <div className="flex items-center gap-[16px]">
-      <div className="flex items-center gap-[5px]">
-        <MiniRingIcon colors={[METRIC_COLOR.comfort, METRIC_COLOR.equanimity, METRIC_COLOR.clarity]} />
-        <span className="text-[11px] font-medium text-black/65">뇌파+명상</span>
-      </div>
-      <div className="flex items-center gap-[5px]">
-        <MiniRingIcon colors={[MEDITATION_COLOR.outer, MEDITATION_COLOR.mid, MEDITATION_COLOR.inner]} />
-        <span className="text-[11px] font-medium text-black/65">명상만</span>
-      </div>
-    </div>
-  );
-}
 
 
 export default function MyPage() {
@@ -320,10 +300,6 @@ export default function MyPage() {
     () => buildMonthCells(2026, 4, TODAY_KEY, records),
     [records],
   );
-  const recordedDaysCount = cells.filter(
-    (c) => c.kind !== "pad" && c.records.length > 0,
-  ).length;
-
   return (
     <div className="relative mx-auto w-full max-w-[375px] min-h-screen bg-[#f2f2f2] pb-[120px] overflow-hidden">
       {/* ── Top dark purple hero background ── */}
@@ -533,14 +509,6 @@ export default function MyPage() {
                     4월
                   </p>
                 </div>
-                <p className="text-[16px] font-bold text-black tabular-nums tracking-[-0.2px]">
-                  {recordedDaysCount}일
-                </p>
-              </div>
-
-              {/* Legend */}
-              <div className="flex items-center justify-center pt-[2px] pb-[2px]">
-                <MetricLegend />
               </div>
 
               {/* Weekday headers */}
