@@ -1028,7 +1028,6 @@ function ReportSheet({
   history: Array<{ t: number; mb: number }>;
   onClose: () => void;
 }) {
-  const overall = Math.round((comfort + equanimity + clarity) / 3);
   return (
     <motion.div
       initial={{ y: 600, opacity: 0.6 }}
@@ -1076,9 +1075,7 @@ function ReportSheet({
           명상 분석 리포트
         </h2>
         <p className="mt-[2px] text-[12px] text-white/50 leading-[16px]">
-          종합 점수{" "}
-          <span className="text-[#c8bcff] font-semibold">{overall}</span>
-          점 · 오늘 잘 집중했어요
+          오늘 흐름이 잘 잡혔어요. 호흡과 함께한 시간을 살펴봐요.
         </p>
 
         <div className="mt-[18px] flex items-stretch">

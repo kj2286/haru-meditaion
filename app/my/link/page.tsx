@@ -12,12 +12,20 @@ import {
   type SessionRecord,
 } from "@/lib/records";
 import {
+  useBrainConn,
+  type BrainState,
+  type LinkDevice,
+  type ElectrodeContact,
+} from "@/lib/brainState";
+import {
   ease,
   fadeSlideUp,
   iconPress,
   softSpring,
   staggerContainer,
 } from "@/lib/motion";
+
+type LinkTab = "status" | "history";
 
 const COLOR = {
   bg: "#12111a",
@@ -46,6 +54,8 @@ const COLOR = {
 export default function LinkReportPage() {
   const router = useRouter();
   const [records, setRecords] = useState<SessionRecord[]>(SEED_RECORDS);
+  const [tab, setTab] = useState<LinkTab>("status");
+  const { state, device, hr } = useBrainConn();
 
   useEffect(() => {
     setRecords(getAllRecords());
@@ -119,16 +129,59 @@ export default function LinkReportPage() {
             className="text-[36px] font-extrabold leading-[40px] tracking-[-1.5px]"
             style={{ color: COLOR.text }}
           >
-            My Effect
+            {tab === "status" ? device.name : "My Effect"}
           </h1>
           <p
             className="mt-[8px] text-[15px] leading-[22px] tracking-[-0.1px]"
             style={{ color: COLOR.subtext }}
           >
-            당신의 마음이 고요해지는 중입니다
+            {tab === "status"
+              ? state === "connected"
+                ? "정상 연결되어 있어요"
+                : "연결 상태를 확인하세요"
+              : "당신의 마음이 고요해지는 중입니다"}
           </p>
         </motion.div>
 
+        {/* Tabs */}
+        <motion.div
+          variants={fadeSlideUp}
+          className="mt-[18px] grid grid-cols-2 gap-[6px] p-[4px] rounded-[14px]"
+          style={{ background: COLOR.card }}
+          role="tablist"
+        >
+          {([
+            { key: "status", label: "연결 상태" },
+            { key: "history", label: "히스토리" },
+          ] as { key: LinkTab; label: string }[]).map((t) => {
+            const active = tab === t.key;
+            return (
+              <button
+                key={t.key}
+                role="tab"
+                aria-selected={active}
+                onClick={() => setTab(t.key)}
+                className="h-[36px] rounded-[10px] text-[13px] font-semibold tracking-[-0.1px] transition-colors"
+                style={{
+                  background: active ? COLOR.brand : "transparent",
+                  color: active ? "#ffffff" : COLOR.subtext,
+                }}
+              >
+                {t.label}
+              </button>
+            );
+          })}
+        </motion.div>
+
+        {tab === "status" ? (
+          <StatusPanel
+            state={state}
+            device={device}
+            hr={hr}
+            onMeasure={() => router.push("/my/link/test")}
+          />
+        ) : (
+        <>
         {/* Live session CTA */}
         <motion.button
           variants={fadeSlideUp}
@@ -221,9 +274,9 @@ export default function LinkReportPage() {
             icon={<IconFlame />}
           />
           <StatCard
-            label="평균 점수"
-            value={stats.avgOverall}
-            unit="점"
+            label="평균 편안함"
+            value={stats.avgComfort}
+            unit=""
             icon={<IconStar />}
           />
         </motion.div>
@@ -512,10 +565,275 @@ export default function LinkReportPage() {
             )}
           </div>
         </motion.div>
+        </>
+        )}
       </motion.div>
     </div>
   );
 }
+
+/* ---------- status panel ---------- */
+
+function StatusPanel({
+  state,
+  device,
+  hr,
+  onMeasure,
+}: {
+  state: BrainState;
+  device: LinkDevice;
+  hr: number;
+  onMeasure: () => void;
+}) {
+  const isConnected = state === "connected";
+  const isConnecting = state === "connecting";
+  const stateLabel = isConnected
+    ? "연결됨"
+    : isConnecting
+      ? "연결 중"
+      : "연결 안 됨";
+  const stateColor = isConnected
+    ? COLOR.green
+    : isConnecting
+      ? "#ffb547"
+      : COLOR.subtext;
+
+  const battColor =
+    device.battery > 50
+      ? COLOR.green
+      : device.battery > 20
+        ? "#ffb547"
+        : "#ff6b7a";
+
+  const days = Math.max(
+    0,
+    Math.floor(
+      (Date.parse("2026-04-29") - Date.parse(device.pairedSince)) /
+        86400000,
+    ),
+  );
+
+  const signalLabel =
+    device.signal === 4
+      ? "매우 좋음"
+      : device.signal === 3
+        ? "양호"
+        : device.signal === 2
+          ? "보통"
+          : device.signal === 1
+            ? "약함"
+            : "끊김";
+
+  const contactLabel = (c: ElectrodeContact) =>
+    c === "good" ? "양호" : c === "weak" ? "약함" : "비접촉";
+  const contactColor = (c: ElectrodeContact) =>
+    c === "good" ? COLOR.green : c === "weak" ? "#ffb547" : "#ff8e99";
+
+  return (
+    <motion.div
+      variants={fadeSlideUp}
+      className="mt-[18px] flex flex-col gap-[14px]"
+    >
+      {/* Compact battery + state */}
+      <div
+        className="rounded-[18px] px-[18px] py-[16px]"
+        style={{ background: COLOR.card }}
+      >
+        <div className="flex items-center justify-between">
+          <div className="flex items-center gap-[8px]">
+            <span
+              className="inline-block w-[7px] h-[7px] rounded-full"
+              style={{
+                background: stateColor,
+                boxShadow: isConnected ? `0 0 6px ${stateColor}` : "none",
+              }}
+            />
+            <span
+              className="text-[12.5px] font-semibold tracking-[-0.1px]"
+              style={{ color: COLOR.text }}
+            >
+              {stateLabel}
+            </span>
+          </div>
+          <div className="flex items-baseline gap-[3px]">
+            <span
+              className="text-[20px] font-bold leading-none tabular-nums"
+              style={{ color: battColor }}
+            >
+              {device.battery}
+            </span>
+            <span
+              className="text-[12px] font-semibold"
+              style={{ color: battColor }}
+            >
+              %
+            </span>
+          </div>
+        </div>
+        <div
+          className="mt-[10px] h-[4px] rounded-full overflow-hidden"
+          style={{ background: "#262431" }}
+        >
+          <motion.div
+            initial={{ width: 0 }}
+            animate={{ width: `${device.battery}%` }}
+            transition={{ duration: 0.7, ease }}
+            className="h-full rounded-full"
+            style={{ background: battColor }}
+          />
+        </div>
+      </div>
+
+      {/* Live telemetry list */}
+      <div
+        className="rounded-[18px] px-[18px] py-[6px]"
+        style={{ background: COLOR.card }}
+      >
+        <ListRow label="신호 강도" value={signalLabel} />
+        <ListRow
+          label="현재 심박수"
+          value={isConnected ? `${hr} bpm` : "—"}
+          valueColor={isConnected ? COLOR.text : COLOR.subtext}
+        />
+      </div>
+
+      {/* Head contact list */}
+      <div
+        className="rounded-[18px] px-[18px] py-[6px]"
+        style={{ background: COLOR.card }}
+      >
+        <ListRow
+          label="좌측 전극"
+          value={contactLabel(device.leftContact)}
+          valueColor={contactColor(device.leftContact)}
+        />
+        <ListRow
+          label="우측 전극"
+          value={contactLabel(device.rightContact)}
+          valueColor={contactColor(device.rightContact)}
+        />
+        <ListRow
+          label="뇌파 신호 품질"
+          value={`${device.eegQuality} / 100`}
+          valueColor={eegColor(device.eegQuality)}
+        />
+        <ListRow
+          label="착용 시간"
+          value={
+            device.wearingMin < 60
+              ? `${device.wearingMin}분`
+              : `${Math.floor(device.wearingMin / 60)}시간 ${device.wearingMin % 60}분`
+          }
+          last
+        />
+      </div>
+
+      {/* Device info — small, low contrast */}
+      <div
+        className="rounded-[14px] px-[16px] py-[4px]"
+        style={{ background: "rgba(255,255,255,0.025)" }}
+      >
+        <SmallInfoRow label="모델" value={device.model} />
+        <SmallInfoRow label="펌웨어" value={`v${device.firmware}`} />
+        <SmallInfoRow
+          label="연결 시작"
+          value={`${device.pairedSince} (${days}일째)`}
+        />
+        <SmallInfoRow
+          label="마지막 동기화"
+          value={
+            device.lastSyncMin < 1
+              ? "방금 전"
+              : `${device.lastSyncMin}분 전`
+          }
+          last
+        />
+      </div>
+
+      {/* Connection test CTA */}
+      <button
+        onClick={onMeasure}
+        className="w-full h-[48px] rounded-[14px] flex items-center justify-center gap-[8px] text-[13.5px] font-semibold tracking-[-0.1px]"
+        style={{
+          background: `linear-gradient(135deg, ${COLOR.brand} 0%, ${COLOR.purple} 100%)`,
+          color: "#ffffff",
+          boxShadow: "0 4px 16px rgba(123,108,246,0.3)",
+        }}
+      >
+        링크밴드 연결 테스트
+        <ArrowRight />
+      </button>
+    </motion.div>
+  );
+}
+
+function ListRow({
+  label,
+  value,
+  valueColor,
+  last,
+}: {
+  label: string;
+  value: string;
+  valueColor?: string;
+  last?: boolean;
+}) {
+  return (
+    <div
+      className="flex items-center justify-between py-[12px]"
+      style={{
+        borderBottom: last ? "none" : "1px solid rgba(255,255,255,0.05)",
+      }}
+    >
+      <span className="text-[13px]" style={{ color: COLOR.subtext }}>
+        {label}
+      </span>
+      <span
+        className="text-[13.5px] font-semibold tabular-nums tracking-[-0.1px]"
+        style={{ color: valueColor ?? COLOR.text }}
+      >
+        {value}
+      </span>
+    </div>
+  );
+}
+
+function SmallInfoRow({
+  label,
+  value,
+  last,
+}: {
+  label: string;
+  value: string;
+  last?: boolean;
+}) {
+  return (
+    <div
+      className="flex items-center justify-between py-[8px]"
+      style={{
+        borderBottom: last ? "none" : "1px solid rgba(255,255,255,0.04)",
+      }}
+    >
+      <span className="text-[11.5px]" style={{ color: COLOR.subtext }}>
+        {label}
+      </span>
+      <span
+        className="text-[11.5px] font-medium tabular-nums"
+        style={{ color: "rgba(243,239,252,0.7)" }}
+      >
+        {value}
+      </span>
+    </div>
+  );
+}
+
+
+function eegColor(q: number) {
+  if (q >= 75) return COLOR.green;
+  if (q >= 45) return "#ffb547";
+  return "#ff8e99";
+}
+
 
 /* ---------- stat cards ---------- */
 
@@ -665,7 +983,7 @@ function TimeOfDayBars({
                 className="text-[10px] mt-[2px]"
                 style={{ color: COLOR.subtext }}
               >
-                {b.count > 0 ? `평균 ${b.value}점` : "—"}
+                {b.count > 0 ? `편안함 ${b.value}` : "—"}
               </span>
             </div>
           </div>
@@ -819,15 +1137,31 @@ function MiniRecord({ r }: { r: SessionRecord }) {
           {r.title}
         </p>
       </div>
-      <div className="flex items-baseline gap-[2px] shrink-0">
+      <div className="flex flex-col items-end gap-[3px] shrink-0">
         <span
-          className="text-[20px] font-bold tabular-nums tracking-[-0.5px]"
-          style={{ color: COLOR.text }}
+          className="text-[10px] tabular-nums"
+          style={{ color: COLOR.subtext }}
         >
-          {r.overall}
+          {r.startTime ?? r.duration}
         </span>
-        <span className="text-[10px]" style={{ color: COLOR.subtext }}>
-          점
+        <span
+          className="flex items-center gap-[3px] text-[10px] font-medium px-[6px] h-[16px] rounded-full"
+          style={{
+            background:
+              r.mood === "rising"
+                ? "rgba(124,226,142,0.18)"
+                : r.mood === "resting"
+                  ? "rgba(166,150,242,0.2)"
+                  : "rgba(124,216,255,0.18)",
+            color:
+              r.mood === "rising"
+                ? "#7ce28e"
+                : r.mood === "resting"
+                  ? "#c8bcff"
+                  : "#7cd8ff",
+          }}
+        >
+          {r.mood === "rising" ? "상승" : r.mood === "resting" ? "안정" : "유지"}
         </span>
       </div>
     </Link>
@@ -1029,10 +1363,10 @@ function computeStats(records: SessionRecord[]) {
     (s, r) => s + parseInt(r.duration, 10) || 0,
     0,
   );
-  const avgOverall =
+  const avgComfort =
     totalCount > 0
       ? Math.round(
-          records.reduce((s, r) => s + r.overall, 0) / totalCount,
+          records.reduce((s, r) => s + r.comfort, 0) / totalCount,
         )
       : 0;
 
@@ -1070,7 +1404,7 @@ function computeStats(records: SessionRecord[]) {
     totalCount,
     totalMinutes,
     streak,
-    avgOverall,
+    avgComfort,
     insightTime: bucketLabel(bestIdx),
     insightPct,
   };
@@ -1096,7 +1430,7 @@ function computeTrend(records: SessionRecord[]) {
   const sorted = [...records].sort((a, b) =>
     a.date < b.date ? -1 : a.date > b.date ? 1 : 0,
   );
-  const points = sorted.map((r) => r.overall);
+  const points = sorted.map((r) => r.comfort);
   // Ensure at least a sensible series
   while (points.length < 6) points.unshift(60 + Math.round(Math.random() * 12));
   const first = points[0];
@@ -1116,7 +1450,7 @@ function computeTimeOfDay(records: SessionRecord[]) {
   ];
   records.forEach((r, i) => {
     const b = buckets[i % 4];
-    b.sum += r.overall;
+    b.sum += r.comfort;
     b.n += 1;
   });
   return buckets.map((b) => ({

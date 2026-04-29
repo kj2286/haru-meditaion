@@ -8,12 +8,14 @@ import {
   type BrainPhase,
   type ChecksState,
 } from "./BrainConnectSheet";
-import { BrainStatusBadge, type BadgeState } from "./BrainStatusBadge";
+import { type BadgeState } from "./BrainStatusBadge";
 import { BrainPurchaseSheet } from "./BrainPurchaseSheet";
 import { BrainSoloSheet } from "./BrainSoloSheet";
+import { BrainBluetoothPicker } from "./BrainBluetoothPicker";
+import { setBrainConn, setBrainHr } from "@/lib/brainState";
 import { ease, softSpring } from "@/lib/motion";
 
-type DemoType = "first" | "reconnect" | "no-device";
+type DemoType = "first" | "reconnect" | "no-device" | "manual";
 
 const INITIAL_CHECKS: ChecksState = {
   left: "pending",
@@ -25,9 +27,10 @@ const INITIAL_CHECKS: ChecksState = {
 export function BrainConnection() {
   const router = useRouter();
   const pathname = usePathname();
-  // /my surfaces connection state via the LINK chip, and /my/link IS the LINK
-  // report itself — the floating badge is redundant on both.
-  const hideOverlay = pathname !== "/";
+  // Demo menu only makes sense on the home screen; live status is shown
+  // inline via <BrainHomeBanner /> there, and other pages surface their own
+  // LINK affordances (e.g. /my/link).
+  const isHome = pathname === "/";
   const [phase, setPhase] = useState<BrainPhase>("idle");
   const [checks, setChecks] = useState<ChecksState>(INITIAL_CHECKS);
   const [sheetOpen, setSheetOpen] = useState(false);
@@ -38,6 +41,7 @@ export function BrainConnection() {
   const [menuOpen, setMenuOpen] = useState(false);
   const [runKey, setRunKey] = useState(0);
   const [demoType, setDemoType] = useState<DemoType | null>(null);
+  const [bluetoothOpen, setBluetoothOpen] = useState(false);
 
   useEffect(() => {
     if (demoType === null) return;
@@ -74,6 +78,8 @@ export function BrainConnection() {
       schedule(2200, () => setBadgeState("connected"));
     } else if (demoType === "no-device") {
       schedule(250, () => setPurchaseOpen(true));
+    } else if (demoType === "manual") {
+      schedule(250, () => setBluetoothOpen(true));
     }
 
     return () => timers.forEach(clearTimeout);
@@ -89,6 +95,15 @@ export function BrainConnection() {
     }, 1400);
     return () => clearInterval(id);
   }, [badgeState]);
+
+  // Mirror LINK status into a tiny global store so inline UI like
+  // <BrainHomeBanner /> can react without prop-drilling through layout.
+  useEffect(() => {
+    setBrainConn(badgeState);
+  }, [badgeState]);
+  useEffect(() => {
+    setBrainHr(heartRate);
+  }, [heartRate]);
 
   // External pages can request the purchase sheet (e.g. My page).
   useEffect(() => {
@@ -110,6 +125,7 @@ export function BrainConnection() {
     setPhase("idle");
     setSheetOpen(false);
     setPurchaseOpen(false);
+    setBluetoothOpen(false);
     setHeartRate(72);
     setBadgeState(type === "reconnect" ? "connecting" : null);
     setDemoType(type);
@@ -121,20 +137,27 @@ export function BrainConnection() {
     setBadgeState("disconnected");
   }, []);
 
+  // After the user picks "Haru LINK" in the manual BT picker, replay the
+  // exact same scenario as the auto-pair "first" demo so the band animation
+  // and check sequence stay consistent across entry points.
+  const handleManualPaired = useCallback(() => {
+    setBluetoothOpen(false);
+    setChecks(INITIAL_CHECKS);
+    setPhase("idle");
+    setSheetOpen(false);
+    setBadgeState(null);
+    setDemoType("first");
+    setRunKey((k) => k + 1);
+  }, []);
+
   return (
     <>
-      <BrainStatusBadge
-        state={hideOverlay ? null : badgeState}
-        heartRate={heartRate}
-        onDisconnectedClick={() => setPurchaseOpen(true)}
-        onConnectedClick={() => router.push("/my/link")}
-      />
       <BrainSoloSheet
         open={soloOpen}
         onClose={() => setSoloOpen(false)}
         onSaved={() => router.push("/my/records")}
       />
-      {!hideOverlay && (
+      {isHome && (
         <DemoMenuButton
           active={menuOpen}
           onClick={() => setMenuOpen((m) => !m)}
@@ -164,6 +187,14 @@ export function BrainConnection() {
         open={purchaseOpen}
         onClose={handlePurchaseClose}
         onPurchase={handlePurchaseClose}
+      />
+      <BrainBluetoothPicker
+        open={bluetoothOpen}
+        onClose={() => {
+          setBluetoothOpen(false);
+          if (badgeState === null) setBadgeState("disconnected");
+        }}
+        onPairTarget={handleManualPaired}
       />
     </>
   );
@@ -284,6 +315,13 @@ function DemoMenu({
               label="기기 없음"
               desc="구매 안내 모달 열기"
               onClick={() => onSelect("no-device")}
+            />
+            <div className="h-px bg-white/[0.05] mx-[10px]" />
+            <DemoMenuItem
+              index="4"
+              label="수동 블루투스"
+              desc="목록에서 직접 선택"
+              onClick={() => onSelect("manual")}
             />
           </motion.div>
         </>

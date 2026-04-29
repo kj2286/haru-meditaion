@@ -1,7 +1,7 @@
 "use client";
 
-import { useRouter } from "next/navigation";
-import { useEffect, useMemo, useState } from "react";
+import { useRouter, useSearchParams } from "next/navigation";
+import { Suspense, useEffect, useMemo, useState } from "react";
 import { motion, AnimatePresence } from "motion/react";
 import { StatusBar } from "@/components/StatusBar";
 import { IconBack } from "@/components/PlayerIcons";
@@ -18,6 +18,24 @@ import {
   type RecordType,
   type SessionRecord,
 } from "@/lib/records";
+import {
+  springMeditations,
+  newMeditations,
+  popularMeditations,
+  mindfulnessMeditations,
+} from "@/lib/data";
+
+const MEDITATION_THUMBS: Record<string, string> = Object.fromEntries(
+  [
+    ...springMeditations,
+    ...newMeditations,
+    ...popularMeditations,
+    ...mindfulnessMeditations,
+  ].map((m) => [m.id, m.image]),
+);
+function getThumb(id?: string) {
+  return id ? MEDITATION_THUMBS[id] : undefined;
+}
 
 type Range = "7d" | "30d" | "all";
 type TypeFilter = "all" | RecordType;
@@ -33,9 +51,23 @@ function filterByRange(records: SessionRecord[], range: Range): SessionRecord[] 
 }
 
 export default function RecordsPage() {
+  return (
+    <Suspense fallback={null}>
+      <RecordsContent />
+    </Suspense>
+  );
+}
+
+function RecordsContent() {
   const router = useRouter();
+  const searchParams = useSearchParams();
+  const initialType = searchParams.get("type");
   const [range, setRange] = useState<Range>("7d");
-  const [typeFilter, setTypeFilter] = useState<TypeFilter>("all");
+  const [typeFilter, setTypeFilter] = useState<TypeFilter>(
+    initialType === "solo" || initialType === "meditation"
+      ? (initialType as TypeFilter)
+      : "all",
+  );
   // SSR uses seed only; real data (incl. user-saved solo sessions) loads on mount
   const [all, setAll] = useState<SessionRecord[]>(SEED_RECORDS);
 
@@ -58,14 +90,9 @@ export default function RecordsPage() {
     }
   };
 
-  const avgOverall =
-    records.length > 0
-      ? Math.round(records.reduce((s, r) => s + r.overall, 0) / records.length)
-      : 0;
-  const totalMinutes = records.reduce(
-    (s, r) => s + parseInt(r.duration, 10),
-    0,
-  );
+  const comfortPhrase = describeMetric(records, "comfort");
+  const equanimityPhrase = describeMetric(records, "equanimity");
+  const clarityPhrase = describeMetric(records, "clarity");
 
   return (
     <div className="relative mx-auto w-full max-w-[375px] bg-black min-h-screen overflow-hidden pb-[40px]">
@@ -118,43 +145,6 @@ export default function RecordsPage() {
         >
           꾸준히 쌓인 명상의 흔적을 돌아봐요.
         </motion.p>
-
-        <motion.div
-          variants={fadeSlideUp}
-          className="mt-[18px] flex items-stretch rounded-[16px] overflow-hidden"
-          style={{
-            background:
-              "linear-gradient(135deg, rgba(255,250,240,0.08) 0%, rgba(255,246,232,0.03) 100%)",
-            backdropFilter: "blur(14px) saturate(140%)",
-            WebkitBackdropFilter: "blur(14px) saturate(140%)",
-          }}
-        >
-          <SummaryCell
-            label="평균 점수"
-            value={
-              <span className="text-[#c8bcff]">
-                {avgOverall}
-                <span className="text-[13px] text-white/40 font-normal ml-[2px]">
-                  점
-                </span>
-              </span>
-            }
-          />
-          <div className="w-px self-stretch bg-white/[0.08] my-[10px]" />
-          <SummaryCell
-            label="누적 명상"
-            value={
-              <>
-                {totalMinutes}
-                <span className="text-[13px] text-white/40 font-normal ml-[2px]">
-                  분
-                </span>
-              </>
-            }
-          />
-          <div className="w-px self-stretch bg-white/[0.08] my-[10px]" />
-          <SummaryCell label="완료" value={<>{records.length}</>} />
-        </motion.div>
 
         <motion.div
           variants={fadeSlideUp}
@@ -230,176 +220,404 @@ export default function RecordsPage() {
             ))}
           </div>
         </motion.div>
+
+        {/* Summary — reflects current 7d/30d/all + type filter */}
+        <motion.div
+          variants={fadeSlideUp}
+          className="mt-[14px] flex flex-col gap-[2px] rounded-[16px] px-[16px] py-[14px]"
+          style={{
+            background:
+              "linear-gradient(135deg, rgba(255,250,240,0.08) 0%, rgba(255,246,232,0.03) 100%)",
+            backdropFilter: "blur(14px) saturate(140%)",
+            WebkitBackdropFilter: "blur(14px) saturate(140%)",
+          }}
+        >
+          <MoodLine label="편안함" color="#7ce28e" phrase={comfortPhrase} />
+          <MoodLine
+            label="평정심"
+            color="#c8bcff"
+            phrase={equanimityPhrase}
+          />
+          <MoodLine label="명료함" color="#7cd8ff" phrase={clarityPhrase} />
+        </motion.div>
       </motion.div>
 
       <div className="relative z-10 mt-[20px] px-[20px]">
-        <AnimatePresence mode="wait">
-          <motion.div
-            key={`${range}-${typeFilter}`}
-            variants={staggerContainer(0.05)}
-            initial="hidden"
-            animate="show"
-            exit={{ opacity: 0 }}
-            className="flex flex-col gap-[10px]"
-          >
-            {records.map((r) => (
-              <RecordCard key={r.id} record={r} />
-            ))}
-            {records.length === 0 && (
-              <div className="py-[60px] text-center">
-                <p className="text-[13px] text-white/40">
-                  해당 기간에 기록이 없어요.
-                </p>
-              </div>
-            )}
-          </motion.div>
-        </AnimatePresence>
+        <div className="flex flex-col gap-[10px]">
+          {records.map((r) => (
+            <RecordCard
+              key={r.id}
+              record={r}
+              onOpen={() => router.push(`/my/record/${r.id}`)}
+            />
+          ))}
+          {records.length === 0 && (
+            <div className="py-[60px] text-center">
+              <p className="text-[13px] text-white/40">
+                해당 기간에 기록이 없어요.
+              </p>
+            </div>
+          )}
+        </div>
       </div>
     </div>
   );
 }
 
-function SummaryCell({
+function MoodLine({
   label,
-  value,
+  color,
+  phrase,
 }: {
   label: string;
-  value: React.ReactNode;
+  color: string;
+  phrase: string;
 }) {
   return (
-    <div className="flex-1 flex flex-col items-center py-[14px] px-[8px]">
-      <span className="text-[10.5px] text-white/50 tracking-[-0.1px]">
+    <div className="flex items-start gap-[10px] py-[8px]">
+      <span
+        aria-hidden
+        className="mt-[6px] w-[7px] h-[7px] rounded-full shrink-0"
+        style={{ background: color, boxShadow: `0 0 6px ${color}55` }}
+      />
+      <span
+        className="text-[12px] font-semibold tracking-[-0.05px] w-[44px] shrink-0 mt-[2px]"
+        style={{ color }}
+      >
         {label}
       </span>
-      <span className="mt-[6px] text-[22px] font-bold text-white tabular-nums leading-none tracking-[-0.6px]">
-        {value}
+      <span className="flex-1 min-w-0 text-[13px] text-white/80 tracking-[-0.1px] leading-[20px]">
+        {phrase}
       </span>
     </div>
   );
 }
 
-function RecordCard({ record }: { record: SessionRecord }) {
+const METRIC_PHRASES: Record<
+  "comfort" | "equanimity" | "clarity",
+  Record<string, string>
+> = {
+  comfort: {
+    "high-rising":
+      "처음의 들썩임이 점점 잔잔해진 흐름이었어요. 후반엔 마음이 한결 머무는 결이 길어졌어요.",
+    "high-steady":
+      "마음이 자주 잔잔히 머문, 한결같이 편안한 흐름이었어요.",
+    "high-declining":
+      "좋은 결이 살짝 풀렸지만, 여전히 머무는 시간이 꽤 길었어요.",
+    "mid-rising":
+      "들썩임 사이에서 천천히 결을 찾아가는 흐름이 보였어요. 후반이 한결 부드러웠어요.",
+    "mid-steady":
+      "고요와 들썩임이 번갈아 오는 일정한 결이었어요.",
+    "mid-declining":
+      "처음엔 잔잔했지만 후반으로 갈수록 일렁임이 잦아졌어요.",
+    "low-rising":
+      "자주 흔들렸지만, 후반엔 살짝 결이 잡히기 시작한 흐름이었어요.",
+    "low-steady":
+      "마음이 꽤 자주 일렁이던 시간이었어요. 짧은 호흡으로 잠깐 머물러봐도 좋아요.",
+    "low-declining":
+      "점점 마음이 더 들떠가던 흐름이었어요. 잠깐 멈추는 시간이 필요해 보여요.",
+  },
+  equanimity: {
+    "high-rising":
+      "처음의 출렁임이 점점 가라앉아, 후반엔 흔들림이 적은 결이 되었어요.",
+    "high-steady":
+      "흔들림이 거의 없는 한결같은 중심이 이어진 시간이었어요.",
+    "high-declining":
+      "한결같던 결이 살짝 흔들렸지만, 큰 무게는 잘 잡혀 있었어요.",
+    "mid-rising":
+      "출렁임 가운데에서도 결을 잡아가는 흐름이 살짝 보였어요.",
+    "mid-steady":
+      "잔잔함과 흔들림이 번갈아 오는 결이었어요.",
+    "mid-declining":
+      "초반의 차분함이 풀려, 후반엔 자주 흔들리기도 했어요.",
+    "low-rising":
+      "감정이 자주 출렁였지만, 후반엔 결을 잡으려는 흐름이 보였어요.",
+    "low-steady":
+      "감정이 꾸준히 출렁이던 흐름이었어요. 한 박자 쉬어가도 좋아요.",
+    "low-declining":
+      "흔들림이 점점 잦아지는 흐름이었어요. 마음을 살짝 다독여 주세요.",
+  },
+  clarity: {
+    "high-rising":
+      "흐릿했던 시야가 점점 또렷해진 흐름이었어요. 후반의 깨어 있는 감각이 좋아 보여요.",
+    "high-steady":
+      "또렷한 시야가 한결같이 켜져 있던 시간이었어요.",
+    "high-declining":
+      "또렷함이 살짝 옅어졌지만, 시야는 여전히 깨어 있는 결이었어요.",
+    "mid-rising":
+      "안개 사이로 시야가 점점 트이는 흐름이었어요.",
+    "mid-steady":
+      "옅은 안개가 일정하게 머물던 시간이었어요.",
+    "mid-declining":
+      "처음의 또렷함이 후반엔 살짝 흐려졌어요.",
+    "low-rising":
+      "전반적으로 흐릿했지만, 후반엔 살짝 트이는 순간들이 있었어요.",
+    "low-steady":
+      "전반적으로 흐릿한 시야가 이어진 시간이었어요.",
+    "low-declining":
+      "맑던 시야가 점점 흐려지는 흐름이었어요. 휴식이 도움이 될 거예요.",
+  },
+};
+
+function describeMetric(
+  records: SessionRecord[],
+  key: "comfort" | "equanimity" | "clarity",
+): string {
+  if (records.length === 0)
+    return "기록이 쌓이면 흐름을 들려드릴게요.";
+  if (records.length === 1)
+    return "한 번의 기록이 있어요. 며칠 더 쌓이면 결의 흐름이 보일 거예요.";
+
+  const sorted = [...records].sort((a, b) =>
+    a.date < b.date ? -1 : a.date > b.date ? 1 : 0,
+  );
+  const values = sorted.map((r) => r[key]);
+  const avg = values.reduce((s, v) => s + v, 0) / values.length;
+
+  const halfSize = Math.max(1, Math.floor(values.length / 2));
+  const firstHalf = values.slice(0, halfSize);
+  const secondHalf = values.slice(values.length - halfSize);
+  const firstAvg =
+    firstHalf.reduce((s, v) => s + v, 0) / firstHalf.length;
+  const secondAvg =
+    secondHalf.reduce((s, v) => s + v, 0) / secondHalf.length;
+  const diff = secondAvg - firstAvg;
+
+  const level: "high" | "mid" | "low" =
+    avg >= 72 ? "high" : avg >= 55 ? "mid" : "low";
+  const trend: "rising" | "steady" | "declining" =
+    diff >= 4 ? "rising" : diff <= -4 ? "declining" : "steady";
+  const bucket = `${level}-${trend}`;
+  return METRIC_PHRASES[key][bucket] ?? METRIC_PHRASES[key]["mid-steady"];
+}
+
+function RecordCard({
+  record,
+  onOpen,
+}: {
+  record: SessionRecord;
+  onOpen: () => void;
+}) {
   const isSolo = record.type === "solo";
-  const moodColor =
-    record.mood === "rising"
-      ? "#7ce28e"
-      : record.mood === "resting"
-        ? "#a696f2"
-        : "#7cd8ff";
-  const moodLabel =
-    record.mood === "rising"
-      ? "상승"
-      : record.mood === "resting"
-        ? "안정"
-        : "유지";
+  const thumbnail = !isSolo ? getThumb(record.meditationId) : undefined;
 
   return (
     <motion.div
-      variants={fadeSlideUp}
+      initial={{ opacity: 0, y: 8 }}
+      animate={{ opacity: 1, y: 0 }}
+      transition={{ duration: 0.35, ease }}
       whileTap={{ scale: 0.985 }}
-      transition={softSpring}
-      className="rounded-[18px] px-[16px] py-[14px]"
+      onClick={onOpen}
+      role="button"
+      tabIndex={0}
+      onKeyDown={(e) => {
+        if (e.key === "Enter" || e.key === " ") {
+          e.preventDefault();
+          onOpen();
+        }
+      }}
+      className="rounded-[18px] px-[14px] py-[14px] cursor-pointer"
       style={{
         background:
           "linear-gradient(135deg, rgba(255,250,240,0.06) 0%, rgba(255,246,232,0.02) 100%)",
-        border: "1px solid rgba(255,255,255,0.06)",
         backdropFilter: "blur(12px)",
         WebkitBackdropFilter: "blur(12px)",
       }}
     >
-      <div className="flex items-center justify-between">
-        <div className="flex items-center gap-[6px]">
-          <span
-            className="text-[9.5px] font-semibold px-[7px] h-[18px] rounded-full flex items-center tracking-[-0.1px]"
-            style={{
-              background: isSolo
-                ? "rgba(200,188,255,0.18)"
-                : "rgba(124,226,142,0.16)",
-              color: isSolo ? "#c8bcff" : "#7ce28e",
-              border: `1px solid ${isSolo ? "rgba(200,188,255,0.35)" : "rgba(124,226,142,0.3)"}`,
-            }}
-          >
-            {isSolo ? "셀프 뇌파" : "명상"}
-          </span>
-          <span className="text-[10.5px] text-white/45 tracking-[0.2px]">
-            {record.day} · {record.duration}
-          </span>
+      <div className="flex items-center gap-[12px]">
+        {/* Left: thumbnail (meditation) or solo glyph */}
+        <div className="shrink-0">
+          {isSolo ? (
+            <SoloThumb />
+          ) : (
+            <div
+              className="w-[56px] h-[56px] rounded-[14px] overflow-hidden relative"
+              style={{
+                background: "rgba(255,255,255,0.05)",
+                border: "1px solid rgba(255,255,255,0.06)",
+              }}
+            >
+              {thumbnail ? (
+                <img
+                  src={thumbnail}
+                  alt=""
+                  className="w-full h-full object-cover"
+                />
+              ) : (
+                <div
+                  className="w-full h-full"
+                  style={{
+                    background:
+                      "linear-gradient(135deg, rgba(124,226,142,0.22) 0%, rgba(124,226,142,0.06) 100%)",
+                  }}
+                />
+              )}
+            </div>
+          )}
         </div>
-        <span
-          className="flex items-center gap-[4px] text-[10px] font-medium px-[7px] h-[18px] rounded-full"
-          style={{
-            background: `${moodColor}20`,
-            color: moodColor,
-          }}
-        >
-          <span
-            className="w-[4px] h-[4px] rounded-full"
-            style={{ background: moodColor }}
-          />
-          {moodLabel}
-        </span>
-      </div>
 
-      <div className="mt-[6px] flex items-start justify-between">
-        <div className="flex-1 min-w-0 pr-[12px]">
-          <h3 className="text-[16px] font-semibold text-white leading-[22px] tracking-[-0.3px] truncate">
+        {/* Center: title + meta */}
+        <div className="flex-1 min-w-0">
+          <span className="text-[10.5px] text-white/45 tracking-[0.2px]">
+            {record.day}
+          </span>
+          <h3 className="mt-[3px] text-[15.5px] font-semibold text-white leading-[20px] tracking-[-0.3px] truncate">
             {record.title}
           </h3>
           {isSolo ? (
             record.note && (
-              <p className="text-[12px] text-white/45 leading-[16px] mt-[1px] line-clamp-1">
+              <p className="text-[11.5px] text-white/45 leading-[15px] mt-[2px] line-clamp-1">
                 {record.note}
               </p>
             )
           ) : (
-            <p className="text-[12px] text-white/45 leading-[16px] mt-[1px]">
+            <p className="text-[11.5px] text-white/45 leading-[15px] mt-[2px] truncate">
               {record.teacher} 선생님
             </p>
           )}
         </div>
-        <div className="flex items-baseline gap-[3px]">
-          <span className="text-[28px] font-bold text-white tabular-nums leading-none tracking-[-0.8px]">
-            {record.overall}
-          </span>
-          <span className="text-[11px] text-white/40">점</span>
-        </div>
-      </div>
 
-      <div className="mt-[12px] flex items-center gap-[14px]">
-        <Metric label="편안함" value={record.comfort} color="#7ce28e" />
-        <Metric label="평정심" value={record.equanimity} color="#c8bcff" />
-        <Metric label="명료함" value={record.clarity} color="#7cd8ff" />
+        {/* Right: 3-ring metric */}
+        <div className="shrink-0">
+          <MetricRing
+            comfort={record.comfort}
+            equanimity={record.equanimity}
+            clarity={record.clarity}
+          />
+        </div>
       </div>
     </motion.div>
   );
 }
 
-function Metric({
-  label,
-  value,
-  color,
-}: {
-  label: string;
-  value: number;
-  color: string;
-}) {
+function SoloThumb() {
   return (
-    <div className="flex items-center gap-[6px]">
+    <div
+      className="w-[58px] h-[58px] rounded-[14px] flex items-center justify-center relative overflow-hidden"
+      style={{
+        background:
+          "linear-gradient(135deg, rgba(166,150,242,0.32) 0%, rgba(110,89,207,0.12) 100%)",
+        border: "1px solid rgba(166,150,242,0.35)",
+      }}
+    >
       <div
-        className="w-[22px] h-[3px] rounded-full"
+        aria-hidden
+        className="absolute inset-0"
         style={{
-          background: `linear-gradient(90deg, ${color}40 0%, ${color} ${value}%, rgba(255,255,255,0.06) ${value}%)`,
+          background:
+            "radial-gradient(circle at 50% 30%, rgba(200,188,255,0.4) 0%, rgba(200,188,255,0) 65%)",
         }}
       />
-      <div className="flex items-baseline gap-[2px]">
-        <span className="text-[10px] text-white/50">{label}</span>
-        <span
-          className="text-[12px] font-semibold tabular-nums"
-          style={{ color }}
-        >
-          {value}
-        </span>
-      </div>
+      <svg
+        width="28"
+        height="22"
+        viewBox="0 0 28 22"
+        fill="none"
+        className="relative z-10"
+        aria-hidden
+      >
+        <path
+          d="M5 9 C5 5 8 3 14 3 C20 3 23 5 23 9"
+          stroke="#e0d6ff"
+          strokeWidth="1.6"
+          fill="none"
+          strokeLinecap="round"
+        />
+        <circle cx="5" cy="10" r="2" fill="#e0d6ff" />
+        <circle cx="23" cy="10" r="2" fill="#e0d6ff" />
+        <path
+          d="M5 10 L5 14 M23 10 L23 14"
+          stroke="#e0d6ff"
+          strokeWidth="1.6"
+          strokeLinecap="round"
+          opacity="0.7"
+        />
+      </svg>
     </div>
   );
 }
+
+function MetricRing({
+  comfort,
+  equanimity,
+  clarity,
+  size = 38,
+}: {
+  comfort: number;
+  equanimity: number;
+  clarity: number;
+  size?: number;
+}) {
+  const cx = size / 2;
+  const stroke = 3;
+  const rOuter = size / 2 - stroke / 2 - 0.5;
+  const rMid = rOuter - stroke - 1;
+  const rInner = rMid - stroke - 1;
+  const circ = (r: number) => 2 * Math.PI * r;
+  const pct = (v: number) => Math.max(0.04, Math.min(1, v / 100));
+  return (
+    <svg
+      width={size}
+      height={size}
+      viewBox={`0 0 ${size} ${size}`}
+      className="-rotate-90"
+      aria-hidden
+    >
+      <circle
+        cx={cx}
+        cy={cx}
+        r={rOuter}
+        stroke="rgba(124,226,142,0.18)"
+        strokeWidth={stroke}
+        fill="none"
+      />
+      <circle
+        cx={cx}
+        cy={cx}
+        r={rMid}
+        stroke="rgba(200,188,255,0.18)"
+        strokeWidth={stroke}
+        fill="none"
+      />
+      <circle
+        cx={cx}
+        cy={cx}
+        r={rInner}
+        stroke="rgba(124,216,255,0.18)"
+        strokeWidth={stroke}
+        fill="none"
+      />
+      <circle
+        cx={cx}
+        cy={cx}
+        r={rOuter}
+        stroke="#7ce28e"
+        strokeWidth={stroke}
+        strokeLinecap="round"
+        fill="none"
+        strokeDasharray={`${circ(rOuter) * pct(comfort)} ${circ(rOuter)}`}
+      />
+      <circle
+        cx={cx}
+        cy={cx}
+        r={rMid}
+        stroke="#c8bcff"
+        strokeWidth={stroke}
+        strokeLinecap="round"
+        fill="none"
+        strokeDasharray={`${circ(rMid) * pct(equanimity)} ${circ(rMid)}`}
+      />
+      <circle
+        cx={cx}
+        cy={cx}
+        r={rInner}
+        stroke="#7cd8ff"
+        strokeWidth={stroke}
+        strokeLinecap="round"
+        fill="none"
+        strokeDasharray={`${circ(rInner) * pct(clarity)} ${circ(rInner)}`}
+      />
+    </svg>
+  );
+}
+
