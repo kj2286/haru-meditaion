@@ -144,7 +144,7 @@ export default function SoloReportPage({
             </p>
           </motion.div>
 
-          {/* Overall score */}
+          {/* Session summary */}
           <motion.div
             variants={fadeSlideUp}
             className="mt-[22px] rounded-[24px] p-[22px] relative overflow-hidden"
@@ -154,23 +154,17 @@ export default function SoloReportPage({
               boxShadow: "0 8px 32px rgba(0,0,0,0.35)",
             }}
           >
-            <div className="flex items-baseline justify-between">
-              <div>
+            <div className="flex items-start justify-between gap-[12px]">
+              <div className="flex-1 min-w-0">
                 <p className="text-[11px] font-medium text-white/55 tracking-[0.3px] uppercase">
-                  종합 점수
+                  오늘의 흐름
                 </p>
-                <div className="mt-[4px] flex items-baseline gap-[4px]">
-                  <span className="text-[46px] font-bold text-white leading-none tabular-nums tracking-[-1.2px]">
-                    {record.overall}
-                  </span>
-                  <span className="text-[16px] text-white/55 mb-[6px]">점</span>
-                </div>
+                <p className="mt-[8px] text-[15px] text-white leading-[22px] tracking-[-0.2px]">
+                  {encouragement(record.mood)}
+                </p>
               </div>
               <MoodBadge mood={record.mood} />
             </div>
-            <p className="mt-[14px] text-[13px] text-white/65 leading-[19px]">
-              {encouragement(record.overall)}
-            </p>
           </motion.div>
 
           {/* Mind·Body 변화 — interactive multi-line chart */}
@@ -457,14 +451,12 @@ function MoodBadge({ mood }: { mood: keyof typeof MOOD_COPY }) {
   );
 }
 
-function encouragement(overall: number) {
-  if (overall >= 85)
-    return "오늘의 뇌파는 아주 고요했어요. 좋은 흐름을 이어가봐요.";
-  if (overall >= 70)
-    return "안정적으로 잘 유지됐어요. 다음 세션도 비슷한 루틴을 권해요.";
-  if (overall >= 55)
-    return "조금의 흔들림이 있었지만 균형을 찾아가는 중이에요.";
-  return "오늘은 마음이 바빴던 날. 짧은 호흡으로 다시 돌아와도 괜찮아요.";
+function encouragement(mood: "rising" | "steady" | "resting") {
+  if (mood === "resting")
+    return "마음이 아주 고요했어요. 좋은 흐름을 이어가봐요.";
+  if (mood === "rising")
+    return "집중이 또렷이 올라온 흐름이에요. 다음 세션도 비슷한 루틴을 권해요.";
+  return "안정적으로 균형을 잡아간 시간이었어요.";
 }
 
 function formatDate(iso: string) {

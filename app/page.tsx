@@ -6,6 +6,8 @@ import { ThumbnailSection } from "@/components/ThumbnailSection";
 import { BreathingSection } from "@/components/BreathingSection";
 import { TeachersSection } from "@/components/TeachersSection";
 import { BottomNav } from "@/components/BottomNav";
+import { BrainHomeBanner } from "@/components/BrainHomeBanner";
+import { LinkStatusIcon } from "@/components/LinkStatusIcon";
 import {
   assets,
   springMeditations,
@@ -27,10 +29,15 @@ export default function Home() {
       />
 
       <StatusBar />
+      <LinkStatusIcon />
       <TopTabs />
+      <BrainHomeBanner />
       <HeroSection />
 
-      <div className="relative z-10 flex flex-col gap-[40px] items-center px-[20px] pt-[40px]">
+      <div
+        id="home-meditation-list"
+        className="relative z-10 flex flex-col gap-[40px] items-center px-[20px] pt-[40px] scroll-mt-[20px]"
+      >
         <KaistBanner />
 
         <ThumbnailSection

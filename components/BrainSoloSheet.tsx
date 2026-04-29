@@ -1,12 +1,21 @@
 "use client";
 
 import { useEffect, useRef, useState } from "react";
+import { useRouter } from "next/navigation";
 import { motion, AnimatePresence } from "motion/react";
 import { ease, softSpring, staggerContainer, fadeSlideUp } from "@/lib/motion";
 import { IconBack } from "@/components/PlayerIcons";
 import { saveRecord, moodFromMetrics } from "@/lib/records";
 
-type Phase = "idle" | "playing" | "paused" | "ended";
+type Phase =
+  | "fit-check"
+  | "intro"
+  | "idle"
+  | "playing"
+  | "paused"
+  | "ended";
+
+const FIT_CHECK_KEY = "haru_link_fit_seen_v1";
 
 /**
  * Standalone LINK brain-wave session.
@@ -24,7 +33,7 @@ export function BrainSoloSheet({
   onClose: () => void;
   onSaved?: () => void;
 }) {
-  const [phase, setPhase] = useState<Phase>("idle");
+  const [phase, setPhase] = useState<Phase>("fit-check");
   const [elapsedMs, setElapsedMs] = useState(0);
   const [heartRate, setHeartRate] = useState(72);
   const [comfort, setComfort] = useState(68);
@@ -40,7 +49,15 @@ export function BrainSoloSheet({
   // Reset whenever the sheet reopens from closed.
   useEffect(() => {
     if (!open) return;
-    setPhase("idle");
+    let next: Phase = "intro";
+    if (typeof window !== "undefined") {
+      try {
+        if (!localStorage.getItem(FIT_CHECK_KEY)) next = "fit-check";
+      } catch {
+        /* private mode — fall through to intro */
+      }
+    }
+    setPhase(next);
     setElapsedMs(0);
     setHeartRate(72);
     setComfort(68);
@@ -91,6 +108,17 @@ export function BrainSoloSheet({
     }, 250);
     return () => clearInterval(id);
   }, [phase]);
+
+  const handleFitConfirmed = () => {
+    if (typeof window !== "undefined") {
+      try {
+        localStorage.setItem(FIT_CHECK_KEY, "1");
+      } catch {
+        /* private mode — proceed without persistence */
+      }
+    }
+    setPhase("intro");
+  };
 
   const handleStart = () => {
     startedAtRef.current = Date.now();
@@ -156,21 +184,32 @@ export function BrainSoloSheet({
   return (
     <AnimatePresence>
       {open && (
-        <>
+        <div
+          key="solo-root"
+          className="fixed inset-0 z-[60] flex justify-center"
+          style={{ pointerEvents: "auto" }}
+        >
           <motion.div
             key="solo-backdrop"
             initial={{ opacity: 0 }}
             animate={{ opacity: 1 }}
             exit={{ opacity: 0 }}
             transition={{ duration: 0.3, ease }}
-            className="fixed inset-0 z-[60]"
+            className="absolute inset-0"
             style={{
               background:
                 "radial-gradient(ellipse 80% 60% at 50% 0%, rgba(110,89,207,0.55) 0%, rgba(10,6,22,0.92) 60%), rgba(4,3,10,0.96)",
               backdropFilter: "blur(10px)",
               WebkitBackdropFilter: "blur(10px)",
+              zIndex: 0,
             }}
-            onClick={phase === "idle" ? onClose : undefined}
+            onClick={
+              phase === "idle" ||
+              phase === "intro" ||
+              phase === "fit-check"
+                ? onClose
+                : undefined
+            }
           />
 
           <motion.div
@@ -179,15 +218,17 @@ export function BrainSoloSheet({
             animate={{ y: 0, opacity: 1 }}
             exit={{ y: 40, opacity: 0 }}
             transition={{ ...softSpring, stiffness: 240, damping: 30 }}
-            className="fixed inset-0 z-[61] flex justify-center"
+            className="relative w-full max-w-[375px] h-full flex flex-col"
+            style={{ zIndex: 1, pointerEvents: "auto" }}
           >
-            <div className="relative w-full max-w-[375px] h-full flex flex-col">
+            <div className="relative w-full h-full flex flex-col">
               {/* Top bar */}
               <div className="flex items-center justify-between pt-[60px] px-[20px]">
                 <button
+                  type="button"
                   onClick={onClose}
                   aria-label="뒤로"
-                  className="w-[28px] h-[28px] flex items-center justify-center"
+                  className="w-[36px] h-[36px] flex items-center justify-center -ml-[4px]"
                 >
                   <IconBack />
                 </button>
@@ -205,21 +246,39 @@ export function BrainSoloSheet({
                 <span className="w-[32px]" aria-hidden />
               </div>
 
-              {/* Title */}
-              <div className="px-[20px] mt-[18px]">
-                <p className="text-[11px] text-white/45 tracking-[0.5px] uppercase font-medium">
-                  Solo Session
-                </p>
-                <h2 className="mt-[4px] text-[26px] font-semibold text-white leading-[32px] tracking-[-0.5px]">
-                  지금 내 뇌파 상태
-                </h2>
-                <p className="mt-[4px] text-[13px] text-white/55 leading-[18px]">
-                  명상 없이 바로 LINK 밴드로 측정해요.
-                </p>
-              </div>
+              {/* Title (hidden during fit-check / intro — both have their own headers) */}
+              {phase !== "intro" && phase !== "fit-check" && (
+                <div className="px-[20px] mt-[18px]">
+                  <p className="text-[11px] text-white/45 tracking-[0.5px] uppercase font-medium">
+                    Solo Session
+                  </p>
+                  <h2 className="mt-[4px] text-[26px] font-semibold text-white leading-[32px] tracking-[-0.5px]">
+                    {phase === "ended" ? "측정을 마쳤어요" : "지금 내 뇌파 상태"}
+                  </h2>
+                  <p className="mt-[4px] text-[13px] text-white/55 leading-[18px]">
+                    {phase === "ended"
+                      ? "방금 측정한 흐름을 가볍게 정리해 둘게요."
+                      : "명상 없이 바로 LINK 밴드로 측정해요."}
+                  </p>
+                </div>
+              )}
 
               {/* Body */}
-              {phase !== "ended" ? (
+              {phase === "fit-check" ? (
+                <FitCheckBody
+                  onConfirmed={handleFitConfirmed}
+                  onClose={onClose}
+                />
+              ) : phase === "intro" ? (
+                <IntroBody
+                  title={title}
+                  note={note}
+                  onTitleChange={setTitle}
+                  onNoteChange={setNote}
+                  onStart={handleStart}
+                  onClose={onClose}
+                />
+              ) : phase !== "ended" ? (
                 <ActiveBody
                   phase={phase}
                   elapsedMs={elapsedMs}
@@ -235,7 +294,6 @@ export function BrainSoloSheet({
               ) : (
                 <EndedBody
                   durationMinutes={durationMinutes}
-                  overall={overall}
                   comfort={avgComfort}
                   equanimity={avgEquanimity}
                   clarity={avgClarity}
@@ -244,12 +302,11 @@ export function BrainSoloSheet({
                   onTitleChange={setTitle}
                   onNoteChange={setNote}
                   onSave={handleSave}
-                  onDiscard={onClose}
                 />
               )}
             </div>
           </motion.div>
-        </>
+        </div>
       )}
     </AnimatePresence>
   );
@@ -260,6 +317,550 @@ function formatElapsed(ms: number) {
   const m = Math.floor(totalSec / 60);
   const s = totalSec % 60;
   return `${String(m).padStart(2, "0")}:${String(s).padStart(2, "0")}`;
+}
+
+function FitCheckBody({
+  onConfirmed,
+  onClose,
+}: {
+  onConfirmed: () => void;
+  onClose: () => void;
+}) {
+  const router = useRouter();
+  return (
+    <motion.div
+      variants={staggerContainer(0.07)}
+      initial="hidden"
+      animate="show"
+      className="flex-1 flex flex-col px-[20px] pb-[36px] overflow-y-auto"
+    >
+      <motion.div variants={fadeSlideUp} className="mt-[16px]">
+        <span
+          className="inline-flex items-center h-[24px] px-[10px] rounded-full"
+          style={{
+            background:
+              "linear-gradient(135deg, rgba(166,150,242,0.28) 0%, rgba(166,150,242,0.06) 100%)",
+            boxShadow: "0 4px 12px rgba(166,150,242,0.22)",
+          }}
+        >
+          <span className="text-[10px] font-bold text-[#c8bcff] tracking-[0.4px] uppercase">
+            Fit Check
+          </span>
+        </span>
+      </motion.div>
+
+      <motion.h2
+        variants={fadeSlideUp}
+        className="mt-[14px] text-[26px] font-semibold text-white leading-[32px] tracking-[-0.5px]"
+      >
+        LINK 잘 착용하셨나요?
+      </motion.h2>
+      <motion.p
+        variants={fadeSlideUp}
+        className="mt-[8px] text-[13px] text-white/60 leading-[20px] tracking-[-0.1px]"
+      >
+        측정이 흔들리지 않도록 처음 한 번만 확인할게요. 다음부터는
+        바로 측정으로 들어가요.
+      </motion.p>
+
+      {/* Hero illustration */}
+      <motion.div
+        variants={fadeSlideUp}
+        className="mt-[20px] rounded-[22px] py-[24px] flex items-center justify-center relative overflow-hidden"
+        style={{
+          background:
+            "linear-gradient(160deg, rgba(166,150,242,0.18) 0%, rgba(110,89,207,0.05) 60%, rgba(124,226,142,0.1) 100%)",
+          boxShadow: "0 14px 36px rgba(0,0,0,0.4)",
+        }}
+      >
+        <span
+          aria-hidden
+          className="pointer-events-none absolute inset-0"
+          style={{
+            background:
+              "radial-gradient(circle at 50% 35%, rgba(220,210,255,0.32) 0%, rgba(220,210,255,0) 65%)",
+          }}
+        />
+        <FitHeadbandIllustration />
+      </motion.div>
+
+      {/* Check list */}
+      <motion.div
+        variants={fadeSlideUp}
+        className="mt-[16px] flex flex-col gap-[10px]"
+      >
+        <FitCheckItem
+          title="이마 정중앙에 수평으로"
+          desc="눈썹 위, 헤어라인 아래에 가운데를 맞춰주세요."
+        />
+        <FitCheckItem
+          title="양쪽 전극이 피부에 직접 닿게"
+          desc="앞머리를 살짝 올려 머리카락이 끼지 않도록 해요."
+        />
+        <FitCheckItem
+          title="조이지 않게, 손가락 한 마디 여유"
+          desc="너무 단단하면 흔들림이, 느슨하면 신호 끊김이 생겨요."
+        />
+      </motion.div>
+
+      <div className="flex-1" />
+
+      <motion.button
+        variants={fadeSlideUp}
+        type="button"
+        onClick={() => router.push("/my/link/howto")}
+        whileTap={{ scale: 0.98 }}
+        className="mt-[16px] w-full text-[12px] text-white/55 underline-offset-4 underline decoration-white/20 py-[6px]"
+      >
+        자세한 착용 가이드 보기
+      </motion.button>
+
+      <motion.div
+        variants={fadeSlideUp}
+        className="mt-[10px] flex gap-[10px]"
+        style={{ pointerEvents: "auto" }}
+      >
+        <motion.button
+          type="button"
+          onClick={onClose}
+          whileTap={{ scale: 0.97 }}
+          className="flex-1 h-[54px] rounded-[18px] text-[14px] font-semibold text-white/80"
+          style={{
+            background:
+              "linear-gradient(135deg, rgba(255,255,255,0.08) 0%, rgba(255,255,255,0.02) 100%)",
+          }}
+        >
+          나중에
+        </motion.button>
+        <motion.button
+          type="button"
+          onClick={onConfirmed}
+          whileTap={{ scale: 0.97 }}
+          className="flex-[1.6] h-[54px] rounded-[18px] flex items-center justify-center gap-[8px] text-[15px] font-semibold text-[#0b0718]"
+          style={{
+            background: "linear-gradient(135deg, #d6c8ff 0%, #a696f2 100%)",
+            boxShadow: "0 6px 18px rgba(108,72,186,0.4)",
+          }}
+        >
+          <svg width="14" height="11" viewBox="0 0 14 11" aria-hidden>
+            <path
+              d="M2 6 L5.5 9 L12 2"
+              stroke="#0b0718"
+              strokeWidth="2"
+              fill="none"
+              strokeLinecap="round"
+              strokeLinejoin="round"
+            />
+          </svg>
+          착용 확인
+        </motion.button>
+      </motion.div>
+    </motion.div>
+  );
+}
+
+function FitCheckItem({ title, desc }: { title: string; desc: string }) {
+  return (
+    <div
+      className="flex items-start gap-[12px] rounded-[14px] px-[14px] py-[12px]"
+      style={{
+        background:
+          "linear-gradient(135deg, rgba(255,255,255,0.06) 0%, rgba(255,255,255,0.01) 100%)",
+      }}
+    >
+      <span
+        aria-hidden
+        className="mt-[3px] w-[18px] h-[18px] rounded-full flex items-center justify-center shrink-0"
+        style={{
+          background:
+            "linear-gradient(135deg, rgba(124,226,142,0.32) 0%, rgba(124,226,142,0.08) 100%)",
+        }}
+      >
+        <svg width="10" height="8" viewBox="0 0 10 8" fill="none" aria-hidden>
+          <path
+            d="M1 4 L4 7 L9 1"
+            stroke="#9effc8"
+            strokeWidth="1.6"
+            fill="none"
+            strokeLinecap="round"
+            strokeLinejoin="round"
+          />
+        </svg>
+      </span>
+      <div className="flex-1 min-w-0">
+        <p className="text-[13.5px] font-semibold text-white tracking-[-0.15px] leading-[18px]">
+          {title}
+        </p>
+        <p className="text-[11.5px] text-white/55 leading-[16px] mt-[2px] tracking-[-0.05px]">
+          {desc}
+        </p>
+      </div>
+    </div>
+  );
+}
+
+function FitHeadbandIllustration() {
+  return (
+    <div className="relative w-[180px] h-[100px]">
+      {/* glow */}
+      <span
+        aria-hidden
+        className="absolute inset-0"
+        style={{
+          background:
+            "radial-gradient(circle at 50% 60%, rgba(158,255,200,0.22) 0%, rgba(158,255,200,0) 60%)",
+        }}
+      />
+      <svg
+        width="180"
+        height="100"
+        viewBox="0 0 180 100"
+        fill="none"
+        aria-hidden
+        className="relative z-10"
+      >
+        {/* head silhouette */}
+        <ellipse
+          cx="90"
+          cy="60"
+          rx="48"
+          ry="40"
+          fill="rgba(220,210,255,0.18)"
+        />
+        <ellipse
+          cx="90"
+          cy="60"
+          rx="48"
+          ry="40"
+          stroke="rgba(220,210,255,0.45)"
+          strokeWidth="1.2"
+          fill="none"
+        />
+        {/* headband strap */}
+        <path
+          d="M40 52 C40 38 60 30 90 30 C120 30 140 38 140 52"
+          stroke="#e0d6ff"
+          strokeWidth="6"
+          fill="none"
+          strokeLinecap="round"
+        />
+        <path
+          d="M40 52 C40 38 60 30 90 30 C120 30 140 38 140 52"
+          stroke="#a696f2"
+          strokeWidth="2.4"
+          fill="none"
+          strokeLinecap="round"
+        />
+        {/* sensor pads */}
+        <circle cx="40" cy="55" r="6" fill="#e0d6ff" />
+        <circle cx="40" cy="55" r="3" fill="#9effc8" />
+        <circle cx="140" cy="55" r="6" fill="#e0d6ff" />
+        <circle cx="140" cy="55" r="3" fill="#9effc8" />
+        {/* center indicator */}
+        <circle cx="90" cy="34" r="2.4" fill="#9effc8" />
+        {/* live wave inside head */}
+        <path
+          d="M62 70 C 68 64, 74 76, 80 70 C 86 64, 92 76, 98 70 C 104 64, 110 76, 118 70"
+          stroke="#9effc8"
+          strokeWidth="1.6"
+          fill="none"
+          strokeLinecap="round"
+          strokeLinejoin="round"
+          opacity="0.85"
+        />
+      </svg>
+    </div>
+  );
+}
+
+function IntroBody({
+  title,
+  note,
+  onTitleChange,
+  onNoteChange,
+  onStart,
+  onClose,
+}: {
+  title: string;
+  note: string;
+  onTitleChange: (v: string) => void;
+  onNoteChange: (v: string) => void;
+  onStart: () => void;
+  onClose: () => void;
+}) {
+  return (
+    <motion.div
+      variants={staggerContainer(0.07)}
+      initial="hidden"
+      animate="show"
+      className="flex-1 flex flex-col px-[20px] pb-[36px] overflow-y-auto"
+    >
+      <motion.div variants={fadeSlideUp} className="mt-[16px]">
+        <span
+          className="inline-flex items-center h-[24px] px-[10px] rounded-full"
+          style={{
+            background:
+              "linear-gradient(135deg, rgba(166,150,242,0.28) 0%, rgba(166,150,242,0.06) 100%)",
+            boxShadow: "0 4px 12px rgba(166,150,242,0.22)",
+          }}
+        >
+          <span className="text-[10px] font-bold text-[#c8bcff] tracking-[0.4px] uppercase">
+            Solo Session
+          </span>
+        </span>
+      </motion.div>
+
+      <motion.h2
+        variants={fadeSlideUp}
+        className="mt-[14px] text-[26px] font-semibold text-white leading-[32px] tracking-[-0.5px]"
+      >
+        명상 없이, 내 뇌파를
+        <br />
+        직접 들여다봐요
+      </motion.h2>
+      <motion.p
+        variants={fadeSlideUp}
+        className="mt-[8px] text-[13px] text-white/60 leading-[20px] tracking-[-0.1px]"
+      >
+        가이드 명상 없이 LINK 밴드만 착용한 채 호흡하면서, 지금 마음
+        상태를 그대로 측정합니다. 점수가 아닌 흐름을 보는 시간이에요.
+      </motion.p>
+
+      <motion.div variants={fadeSlideUp} className="mt-[22px]">
+        <SignalMonitor />
+      </motion.div>
+
+      <motion.p
+        variants={fadeSlideUp}
+        className="mt-[14px] text-[11.5px] text-white/45 text-center tracking-[-0.05px] leading-[16px]"
+      >
+        지금 LINK가 깨끗한 신호를 잡고 있어요. 권장 15~20분, 언제든
+        종료할 수 있어요.
+      </motion.p>
+
+      <motion.div
+        variants={fadeSlideUp}
+        className="mt-[20px] flex flex-col gap-[10px]"
+      >
+        <input
+          type="text"
+          value={title}
+          onChange={(e) => onTitleChange(e.target.value)}
+          placeholder="이번 세션의 이름을 적어두세요"
+          maxLength={40}
+          className="w-full h-[48px] rounded-[14px] px-[14px] text-[14px] text-white placeholder:text-white/30 tracking-[-0.1px] outline-none"
+          style={{
+            background:
+              "linear-gradient(135deg, rgba(255,255,255,0.06) 0%, rgba(255,255,255,0.01) 100%)",
+          }}
+        />
+        <textarea
+          value={note}
+          onChange={(e) => onNoteChange(e.target.value)}
+          rows={3}
+          maxLength={200}
+          placeholder="지금 기분이나 앞으로의 의도를 적어두면 좋아요 (선택)"
+          className="w-full rounded-[14px] px-[14px] py-[12px] text-[13px] text-white placeholder:text-white/30 tracking-[-0.1px] leading-[19px] resize-none outline-none"
+          style={{
+            background:
+              "linear-gradient(135deg, rgba(255,255,255,0.06) 0%, rgba(255,255,255,0.01) 100%)",
+          }}
+        />
+      </motion.div>
+
+      <div className="flex-1" />
+
+      <motion.div
+        variants={fadeSlideUp}
+        className="mt-[20px] flex gap-[10px]"
+        style={{ pointerEvents: "auto" }}
+      >
+        <motion.button
+          type="button"
+          onClick={onClose}
+          whileTap={{ scale: 0.97 }}
+          className="flex-1 h-[54px] rounded-[18px] text-[14px] font-semibold text-white/80"
+          style={{
+            background:
+              "linear-gradient(135deg, rgba(255,255,255,0.08) 0%, rgba(255,255,255,0.02) 100%)",
+          }}
+        >
+          나중에
+        </motion.button>
+        <motion.button
+          type="button"
+          onClick={onStart}
+          whileTap={{ scale: 0.97 }}
+          className="flex-[1.6] h-[54px] rounded-[18px] flex items-center justify-center gap-[8px] text-[15px] font-semibold text-[#0b0718]"
+          style={{
+            background: "linear-gradient(135deg, #d6c8ff 0%, #a696f2 100%)",
+            boxShadow: "0 6px 18px rgba(108,72,186,0.4)",
+          }}
+        >
+          <svg width="13" height="13" viewBox="0 0 13 13" aria-hidden>
+            <path d="M3 2 L11 6.5 L3 11 Z" fill="#0b0718" />
+          </svg>
+          시작하기
+        </motion.button>
+      </motion.div>
+    </motion.div>
+  );
+}
+
+/**
+ * Live-feeling pre-session monitor that mirrors what serious EEG headset apps
+ * (Muse, Looxid LINK, Apollo Neuro) show before measurement: a flowing
+ * waveform plus per-electrode signal quality and current heart rate. The goal
+ * is to make the user feel "the device is on and watching", which is very
+ * different from a meditation content card.
+ */
+function SignalMonitor() {
+  // Drifting BPM purely for ambient liveliness.
+  const [bpm, setBpm] = useState(72);
+  useEffect(() => {
+    const id = setInterval(() => {
+      setBpm((b) => Math.max(64, Math.min(82, b + (Math.random() - 0.5) * 1.6)));
+    }, 1500);
+    return () => clearInterval(id);
+  }, []);
+
+  return (
+    <div
+      className="relative overflow-hidden rounded-[22px] px-[18px] pt-[16px] pb-[18px]"
+      style={{
+        background:
+          "linear-gradient(160deg, rgba(166,150,242,0.18) 0%, rgba(110,89,207,0.05) 55%, rgba(124,226,142,0.1) 100%)",
+        boxShadow:
+          "0 14px 36px rgba(0,0,0,0.4), 0 1px 0 rgba(255,255,255,0.05) inset",
+      }}
+    >
+      {/* corner ambient glow */}
+      <span
+        aria-hidden
+        className="pointer-events-none absolute -top-[40px] -right-[40px] w-[160px] h-[160px] rounded-full"
+        style={{
+          background:
+            "radial-gradient(circle, rgba(158,255,200,0.28) 0%, rgba(158,255,200,0) 70%)",
+          filter: "blur(8px)",
+        }}
+      />
+
+      {/* Status row */}
+      <div className="relative z-10 flex items-center justify-between">
+        <div className="flex items-center gap-[8px]">
+          <motion.span
+            animate={{ opacity: [0.4, 1, 0.4], scale: [0.85, 1.05, 0.85] }}
+            transition={{
+              duration: 1.4,
+              repeat: Infinity,
+              ease: "easeInOut",
+            }}
+            className="w-[7px] h-[7px] rounded-full bg-[#9effc8]"
+            style={{ boxShadow: "0 0 8px rgba(158,255,200,0.7)" }}
+          />
+          <span className="text-[10.5px] font-bold text-[#9effc8] tracking-[0.6px] uppercase">
+            Live · LINK
+          </span>
+        </div>
+        <span className="text-[10px] text-white/40 tracking-[0.4px] uppercase">
+          깨끗한 신호
+        </span>
+      </div>
+
+      {/* Live wave */}
+      <div className="relative z-10 mt-[12px] h-[72px]">
+        <BrainWaveMini heartRate={Math.round(bpm)} live={true} />
+      </div>
+
+      {/* Sensor + heart strip */}
+      <div className="relative z-10 mt-[12px] grid grid-cols-3 gap-[8px]">
+        <SensorReading label="좌 전극" strength={5} active />
+        <SensorReading label="우 전극" strength={5} active />
+        <HeartReading bpm={Math.round(bpm)} />
+      </div>
+    </div>
+  );
+}
+
+function SensorReading({
+  label,
+  strength,
+  active,
+}: {
+  label: string;
+  strength: number;
+  active: boolean;
+}) {
+  return (
+    <div
+      className="relative rounded-[14px] px-[12px] py-[10px] flex flex-col gap-[6px]"
+      style={{
+        background:
+          "linear-gradient(135deg, rgba(255,255,255,0.06) 0%, rgba(255,255,255,0.01) 100%)",
+      }}
+    >
+      <span className="text-[10px] text-white/55 tracking-[-0.05px]">
+        {label}
+      </span>
+      <div className="flex items-end gap-[2.5px] h-[14px]">
+        {[0, 1, 2, 3, 4].map((i) => {
+          const filled = active && i < strength;
+          return (
+            <motion.span
+              key={i}
+              animate={
+                filled
+                  ? { opacity: [0.55, 1, 0.55] }
+                  : { opacity: 0.18 }
+              }
+              transition={{
+                duration: 1.4,
+                repeat: filled ? Infinity : 0,
+                delay: i * 0.12,
+                ease: "easeInOut",
+              }}
+              className="rounded-[2px] w-[3px]"
+              style={{
+                height: 4 + i * 2.2,
+                background: filled ? "#9effc8" : "rgba(255,255,255,0.2)",
+                boxShadow: filled
+                  ? "0 0 5px rgba(158,255,200,0.55)"
+                  : "none",
+              }}
+            />
+          );
+        })}
+      </div>
+    </div>
+  );
+}
+
+function HeartReading({ bpm }: { bpm: number }) {
+  return (
+    <div
+      className="relative rounded-[14px] px-[12px] py-[10px] flex flex-col gap-[4px]"
+      style={{
+        background:
+          "linear-gradient(135deg, rgba(255,131,161,0.16) 0%, rgba(255,131,161,0.02) 100%)",
+      }}
+    >
+      <span className="text-[10px] text-white/55 tracking-[-0.05px]">
+        심박
+      </span>
+      <div className="flex items-baseline gap-[3px]">
+        <motion.span
+          key={bpm}
+          initial={{ scale: 0.96, opacity: 0.6 }}
+          animate={{ scale: 1, opacity: 1 }}
+          transition={{ duration: 0.45, ease: "easeOut" }}
+          className="text-[18px] font-bold text-white tabular-nums leading-none tracking-[-0.4px]"
+        >
+          {bpm}
+        </motion.span>
+        <span className="text-[9px] text-white/45">BPM</span>
+      </div>
+    </div>
+  );
 }
 
 function ActiveBody({
@@ -416,7 +1017,6 @@ function ActiveBody({
 
 function EndedBody({
   durationMinutes,
-  overall,
   comfort,
   equanimity,
   clarity,
@@ -425,10 +1025,8 @@ function EndedBody({
   onTitleChange,
   onNoteChange,
   onSave,
-  onDiscard,
 }: {
   durationMinutes: number;
-  overall: number;
   comfort: number;
   equanimity: number;
   clarity: number;
@@ -437,7 +1035,6 @@ function EndedBody({
   onTitleChange: (v: string) => void;
   onNoteChange: (v: string) => void;
   onSave: () => void;
-  onDiscard: () => void;
 }) {
   return (
     <motion.div
@@ -456,7 +1053,7 @@ function EndedBody({
           WebkitBackdropFilter: "blur(12px)",
         }}
       >
-        <div className="flex items-baseline justify-between">
+        <div className="flex items-center justify-between">
           <span className="text-[11px] font-medium text-white/50 tracking-[0.4px] uppercase">
             세션 요약
           </span>
@@ -464,13 +1061,7 @@ function EndedBody({
             {durationMinutes}분 측정
           </span>
         </div>
-        <div className="mt-[6px] flex items-baseline gap-[4px]">
-          <span className="text-[36px] font-bold text-white tabular-nums leading-none tracking-[-1px]">
-            {overall}
-          </span>
-          <span className="text-[14px] text-white/50">점</span>
-        </div>
-        <div className="mt-[16px] flex items-stretch">
+        <div className="mt-[14px] flex items-stretch">
           <SummaryMetric label="편안함" value={comfort} color="#7ce28e" />
           <div className="w-px self-stretch bg-white/[0.06] my-[4px]" />
           <SummaryMetric label="평정심" value={equanimity} color="#c8bcff" />
@@ -517,26 +1108,17 @@ function EndedBody({
 
       <div className="flex-1" />
 
-      <div className="mt-[20px] flex gap-[10px]">
+      <div className="mt-[20px]">
         <button
-          onClick={onDiscard}
-          className="flex-1 h-[54px] rounded-[18px] text-[14px] font-semibold text-white/80"
-          style={{
-            background: "rgba(255,255,255,0.05)",
-            border: "1px solid rgba(255,255,255,0.08)",
-          }}
-        >
-          저장 안 함
-        </button>
-        <button
+          type="button"
           onClick={onSave}
-          className="flex-[1.4] h-[54px] rounded-[18px] text-[15px] font-semibold text-[#0b0718]"
+          className="w-full h-[54px] rounded-[18px] text-[15px] font-semibold text-[#0b0718]"
           style={{
             background: "linear-gradient(135deg, #d6c8ff 0%, #a696f2 100%)",
             boxShadow: "0 6px 18px rgba(108,72,186,0.4)",
           }}
         >
-          기록 저장
+          완료
         </button>
       </div>
     </motion.div>

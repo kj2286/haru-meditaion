@@ -136,10 +136,10 @@ export default function DayDetailPage({
 
         {meditationRecords.length > 0 && (
           <motion.section variants={fadeSlideUp} className="mt-[4px]">
-            <SectionHeading label="본 명상"  />
-            <div className="grid grid-cols-2 gap-x-[11px] gap-y-[22px] mt-[14px]">
+            <SectionHeading label="본 명상" />
+            <div className="flex flex-col gap-[10px] mt-[14px]">
               {meditationRecords.map((r, i) => (
-                <MeditationTile key={r.id} r={r} index={i + 1} />
+                <MeditationRow key={r.id} r={r} index={i + 1} />
               ))}
             </div>
           </motion.section>
@@ -173,32 +173,31 @@ function SectionHeading({ label }: { label: string }) {
   );
 }
 
-function MeditationTile({ r, index }: { r: SessionRecord; index: number }) {
+function MeditationRow({ r, index }: { r: SessionRecord; index: number }) {
   const avatar =
     (r.teacher && TEACHER_AVATAR[r.teacher]) || assets.teacherAvatar;
-  const href = `/meditation/${r.meditationId ?? "s1"}`;
+  const href = `/my/record/${r.id}`;
   return (
     <motion.div
       variants={fadeSlideUp}
       whileTap={{ scale: 0.985 }}
       transition={softSpring}
-      className="flex flex-col"
     >
       <Link
         href={href}
-        aria-label={`${r.title} 재생`}
-        className="relative w-full aspect-[1/1] rounded-[14px] overflow-hidden block"
+        aria-label={`${r.title} 측정 기록 보기`}
+        className="flex items-center gap-[12px] rounded-[16px] px-[14px] py-[12px]"
         style={{
           background:
-            "linear-gradient(160deg, #3a3550 0%, #1c1829 70%, #181624 100%)",
+            "linear-gradient(135deg, rgba(255,255,255,0.06) 0%, rgba(255,255,255,0.01) 100%)",
         }}
       >
-        {/* Teacher avatar — circular framed portrait */}
+        {/* Left: clean teacher portrait (no ring overlay) */}
         <div
-          className="absolute inset-[14%] rounded-full overflow-hidden"
+          className="w-[52px] h-[52px] rounded-full overflow-hidden shrink-0 relative"
           style={{
             boxShadow:
-              "0 4px 18px rgba(0,0,0,0.45), inset 0 0 0 1px rgba(255,255,255,0.08)",
+              "0 2px 8px rgba(0,0,0,0.45), inset 0 0 0 1px rgba(255,255,255,0.08)",
           }}
         >
           <img
@@ -207,28 +206,140 @@ function MeditationTile({ r, index }: { r: SessionRecord; index: number }) {
             className="absolute inset-0 w-full h-full object-cover"
           />
         </div>
-        {/* Play triangle chip */}
-        <div className="absolute bottom-[8px] left-[8px] flex items-center justify-center w-[24px] h-[24px] rounded-full bg-black/55">
-          <svg width="10" height="10" viewBox="0 0 14 14" fill="none">
-            <path d="M3 2 L11 7 L3 12 Z" fill="white" />
+
+        {/* Center: LINK chip + title + meta */}
+        <div className="flex-1 min-w-0">
+          <div className="flex items-center gap-[6px]">
+            <span
+              className="flex items-center gap-[4px] h-[18px] px-[7px] rounded-full shrink-0"
+              style={{
+                background:
+                  "linear-gradient(135deg, rgba(166,150,242,0.32) 0%, rgba(166,150,242,0.08) 100%)",
+              }}
+            >
+              <span
+                className="w-[5px] h-[5px] rounded-full bg-[#9effc8]"
+                style={{ boxShadow: "0 0 4px rgba(158,255,200,0.7)" }}
+              />
+              <span className="text-[9px] font-bold text-white tracking-[0.2px]">
+                LINK
+              </span>
+            </span>
+          </div>
+          <p className="mt-[4px] text-[14.5px] font-semibold text-white leading-[19px] tracking-[-0.2px] truncate">
+            {index}. {r.title}
+          </p>
+          <p className="text-[11.5px] text-white/50 leading-[16px] mt-[2px] truncate">
+            하루명상 · {r.duration}
+            {r.teacher ? ` · ${r.teacher}` : ""}
+          </p>
+        </div>
+
+        {/* Right: tiny metric ring + chevron */}
+        <div className="flex items-center gap-[6px] shrink-0">
+          <MeditationRingFrame
+            size={32}
+            comfort={r.comfort}
+            equanimity={r.equanimity}
+            clarity={r.clarity}
+          />
+          <svg width="10" height="14" viewBox="0 0 10 14" aria-hidden>
+            <path
+              d="M2 2 L8 7 L2 12"
+              stroke="rgba(255,255,255,0.45)"
+              strokeWidth="1.5"
+              fill="none"
+              strokeLinecap="round"
+              strokeLinejoin="round"
+            />
           </svg>
         </div>
-      </Link>
-      <Link href={href} className="mt-[10px] block">
-        <p className="text-[14px] font-semibold text-white leading-[18px] tracking-[-0.2px] line-clamp-2">
-          {index}. {r.title}
-        </p>
-        <p className="text-[11.5px] text-white/50 leading-[16px] mt-[2px]">
-          하루명상 · {r.duration}
-          {r.teacher ? ` · ${r.teacher}` : ""}
-        </p>
       </Link>
     </motion.div>
   );
 }
 
+/**
+ * Concentric rings drawn around a center slot — used to wrap the teacher
+ * portrait so the meditation thumbnail visually signals "LINK으로 측정함".
+ */
+function MeditationRingFrame({
+  size = 116,
+  comfort,
+  equanimity,
+  clarity,
+  children,
+}: {
+  size?: number;
+  comfort: number;
+  equanimity: number;
+  clarity: number;
+  children?: React.ReactNode;
+}) {
+  const cx = size / 2;
+  const stroke = Math.max(3, size * 0.04);
+  // Outer ring sits just inside the bounding box; rings step inward.
+  const rOuter = size / 2 - stroke / 2 - 2;
+  const step = stroke + 1.5;
+  const rings = [
+    { r: rOuter, value: comfort, color: SOFT_METRIC_COLOR.comfort },
+    { r: rOuter - step, value: equanimity, color: SOFT_METRIC_COLOR.equanimity },
+    { r: rOuter - step * 2, value: clarity, color: SOFT_METRIC_COLOR.clarity },
+  ];
+  const arc = (r: number, value: number) => {
+    const c = 2 * Math.PI * r;
+    return { dash: (c * Math.min(100, Math.max(0, value))) / 100, total: c };
+  };
+  return (
+    <div
+      className="relative flex items-center justify-center"
+      style={{ width: size, height: size }}
+    >
+      <svg
+        width={size}
+        height={size}
+        viewBox={`0 0 ${size} ${size}`}
+        className="absolute inset-0 -rotate-90"
+        aria-hidden
+        style={{
+          filter:
+            "drop-shadow(0 0 5px rgba(191,178,255,0.28)) drop-shadow(0 0 10px rgba(143,217,239,0.16))",
+        }}
+      >
+        {rings.map((ring) => {
+          const { dash, total } = arc(ring.r, ring.value);
+          return (
+            <g key={ring.r}>
+              <circle
+                cx={cx}
+                cy={cx}
+                r={ring.r}
+                stroke={`${ring.color}1f`}
+                strokeWidth={stroke}
+                fill="none"
+              />
+              <circle
+                cx={cx}
+                cy={cx}
+                r={ring.r}
+                stroke={ring.color}
+                strokeOpacity="0.9"
+                strokeWidth={stroke}
+                strokeLinecap="round"
+                strokeDasharray={`${dash} ${total}`}
+                fill="none"
+              />
+            </g>
+          );
+        })}
+      </svg>
+      {children}
+    </div>
+  );
+}
+
 function SoloTile({ r }: { r: SessionRecord }) {
-  const href = `/my/solo/${r.id}`;
+  const href = `/my/record/${r.id}`;
   return (
     <motion.div
       variants={fadeSlideUp}

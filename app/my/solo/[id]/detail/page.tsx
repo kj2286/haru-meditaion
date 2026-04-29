@@ -46,7 +46,7 @@ export default function SoloDetailPage({
   }, []);
 
   const record = useMemo(
-    () => records.find((r) => r.id === id && r.type === "solo"),
+    () => records.find((r) => r.id === id),
     [records, id],
   );
 

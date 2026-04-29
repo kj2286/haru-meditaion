@@ -172,48 +172,21 @@ export default function LearnPage() {
 
 function LinkCounterStrip({ count }: { count: number }) {
   return (
-    <div className="relative z-10 mx-[16px] mb-[8px] rounded-[14px] p-[12px] flex items-center gap-[10px]"
-      style={{
-        background: "linear-gradient(135deg, rgba(110,89,207,0.08) 0%, rgba(110,89,207,0.02) 100%)",
-        border: "1px solid rgba(110,89,207,0.18)",
-      }}
-    >
-      <div className="w-[32px] h-[32px] rounded-full flex items-center justify-center shrink-0"
-        style={{
-          background: "linear-gradient(135deg, #6e59cf 0%, #4b3a9c 100%)",
-          boxShadow: "0 2px 6px rgba(110,89,207,0.3)",
-        }}
-      >
-        <svg width="13" height="17" viewBox="0 0 13 17" fill="none" aria-hidden>
-          <path
-            d="M3 2L9 6L5.5 8.5L5.5 14.5L9 12L5.5 9.5L5.5 4L3 2Z"
-            stroke="white"
-            strokeWidth="1.2"
-            fill="white"
-            strokeLinejoin="round"
-          />
-          <path d="M3 2L4.5 3.5M3 15L4.5 13.5" stroke="white" strokeWidth="1.2" strokeLinecap="round" />
-        </svg>
-      </div>
-      <div className="flex-1 min-w-0">
-        <p className="text-[11px] text-[#6e59cf]/80 font-medium tracking-[-0.1px] leading-[14px]">
-          LINK 착용 명상
-        </p>
-        <p className="text-[15px] font-bold text-[#2b2743] tracking-[-0.3px] leading-[20px]">
-          지금까지{" "}
-          <span className="text-[#6e59cf]">{count}회</span>{" "}
-          명상했어요
-        </p>
-      </div>
-      <div className="flex items-center gap-[5px] h-[22px] pl-[8px] pr-[10px] rounded-full"
-        style={{
-          background: "linear-gradient(135deg, rgba(52,199,89,0.16), rgba(52,199,89,0.06))",
-          border: "1px solid rgba(52,199,89,0.35)",
-        }}
-      >
-        <span className="w-[5px] h-[5px] rounded-full bg-[#34c759]" style={{ boxShadow: "0 0 5px rgba(52,199,89,0.6)" }} />
-        <span className="text-[9.5px] font-semibold text-[#2a8b45]">연결됨</span>
-      </div>
+    <div className="relative z-10 mx-[16px] mb-[6px] flex items-center justify-end gap-[6px]">
+      <svg width="12" height="10" viewBox="0 0 18 14" fill="none" aria-hidden>
+        <path
+          d="M3 4 C3 2 5 1 9 1 C13 1 15 2 15 4"
+          stroke="#6e59cf"
+          strokeWidth="1.4"
+          fill="none"
+          strokeLinecap="round"
+        />
+        <circle cx="3" cy="5" r="1.4" fill="#6e59cf" />
+        <circle cx="15" cy="5" r="1.4" fill="#6e59cf" />
+      </svg>
+      <p className="text-[12px] text-[#6e59cf] tracking-[-0.1px]">
+        LINK로 함께한 명상 <span className="font-bold">{count}회</span>
+      </p>
     </div>
   );
 }

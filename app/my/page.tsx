@@ -34,25 +34,6 @@ const MEDITATION_COLOR = {
 const TODAY_KEY = "2026-04-18";
 const WEEKDAY_KR = ["일", "월", "화", "수", "목", "금", "토"] as const;
 
-// LINK band usage summary (mock — replace with real data source)
-const linkBand = {
-  connected: true,
-  lastWornAt: "2026-04-18T03:40:00",
-  lastSessionMinutes: 18,
-  recordCount: 24,
-};
-
-function formatTimeAgo(iso: string) {
-  const now = new Date("2026-04-18T04:20:00").getTime();
-  const diff = Math.floor((now - new Date(iso).getTime()) / 60000);
-  if (diff < 1) return "방금 전";
-  if (diff < 60) return `${diff}분 전`;
-  const h = Math.floor(diff / 60);
-  if (h < 24) return `${h}시간 전`;
-  const d = Math.floor(h / 24);
-  return `${d}일 전`;
-}
-
 /* ------------------------------------------------------------------
  * Figma 1596:16873 — 마이 (My page)
  * Layout: dark-purple hero section (~360px) on top, off-white card
@@ -72,14 +53,8 @@ type ActivityCard = {
   label: string;
   count: string;
   width: "narrow" | "wide";
+  href?: string;
 };
-
-const activityCards: ActivityCard[] = [
-  { label: "좋아요한 명상", count: "32", width: "narrow" },
-  { label: "최근 본 명상", count: "32", width: "narrow" },
-  { label: "플레이리스트", count: "4", width: "wide" },
-  { label: "다운로드 명상", count: "5", width: "wide" },
-];
 
 type ServiceItem = { title: string; desc?: string; new?: boolean };
 const services: ServiceItem[] = [
@@ -97,10 +72,40 @@ const services: ServiceItem[] = [
   },
 ];
 
-type HelpItem = { title: string; icon: string; new?: boolean };
+type HelpItem = {
+  title: string;
+  icon?: string;
+  iconNode?: React.ReactNode;
+  new?: boolean;
+  href?: string;
+};
+const linkGuideIcon = (
+  <svg width="22" height="22" viewBox="0 0 22 22" fill="none" aria-hidden>
+    <path
+      d="M4 11 C4 7 7 5 11 5 C15 5 18 7 18 11"
+      stroke="#6e59cf"
+      strokeWidth="1.5"
+      fill="none"
+      strokeLinecap="round"
+    />
+    <circle cx="4.4" cy="11.4" r="1.4" fill="#6e59cf" />
+    <circle cx="17.6" cy="11.4" r="1.4" fill="#6e59cf" />
+    <path
+      d="M4 11.5 L4 14 M18 11.5 L18 14"
+      stroke="#6e59cf"
+      strokeWidth="1.5"
+      strokeLinecap="round"
+    />
+  </svg>
+);
 const helpItems: HelpItem[] = [
   { title: "공지사항", icon: icons.myHelpNoti, new: true },
   { title: "자주하는 질문", icon: icons.myHelpQuestion },
+  {
+    title: "LINK 밴드 착용 가이드",
+    iconNode: linkGuideIcon,
+    href: "/my/link/howto",
+  },
   { title: "문의하기", icon: icons.myHelpAsk },
   { title: "개인정보 처리방침", icon: icons.myHelpPersonal },
   { title: "이용약관", icon: icons.myHelpAgreement },
@@ -281,6 +286,32 @@ export default function MyPage() {
     () => buildMonthCells(2026, 4, TODAY_KEY, records),
     [records],
   );
+  const soloCount = useMemo(
+    () => records.filter((r) => r.type === "solo").length,
+    [records],
+  );
+  const linkMeditationCount = useMemo(
+    () => records.filter((r) => r.type === "meditation").length,
+    [records],
+  );
+  const activityCards: ActivityCard[] = [
+    { label: "좋아요한 명상", count: "32", width: "narrow" },
+    { label: "최근 본 명상", count: "32", width: "narrow" },
+    { label: "플레이리스트", count: "4", width: "wide" },
+    { label: "다운로드 명상", count: "5", width: "wide" },
+    {
+      label: "셀프 명상",
+      count: String(soloCount),
+      width: "narrow",
+      href: "/my/records?type=solo",
+    },
+    {
+      label: "LINK 함께한 명상",
+      count: String(linkMeditationCount),
+      width: "narrow",
+      href: "/my/records?type=meditation",
+    },
+  ];
   return (
     <div className="relative mx-auto w-full max-w-[375px] min-h-screen bg-[#f2f2f2] pb-[120px] overflow-hidden">
       {/* ── Top dark purple hero background ── */}
@@ -323,68 +354,6 @@ export default function MyPage() {
               <img src={icons.mySettingsGearCircle} alt="" className="w-full h-full" />
             </motion.button>
           </div>
-        </motion.div>
-
-        {/* ── LINK band status chip ── */}
-        <motion.div
-          initial={{ opacity: 0, y: -4 }}
-          animate={{ opacity: 1, y: 0 }}
-          transition={{ duration: 0.35, delay: 0.15 }}
-          className="relative mt-[14px] mx-[20px]"
-        >
-          <Link
-            href="/my/link"
-            aria-label="LINK 리포트 보기"
-            className="flex items-center gap-[10px] h-[44px] px-[12px] rounded-[14px]"
-            style={{
-              background:
-                "linear-gradient(135deg, rgba(255,255,255,0.13) 0%, rgba(255,255,255,0.07) 100%)",
-              backdropFilter: "blur(10px)",
-              WebkitBackdropFilter: "blur(10px)",
-              boxShadow: "0 2px 16px rgba(0,0,0,0.35)",
-            }}
-          >
-            <span
-              className="relative w-[26px] h-[26px] rounded-full flex items-center justify-center shrink-0"
-              style={{
-                background: "rgba(52,199,89,0.22)",
-                boxShadow: "0 0 8px rgba(52,199,89,0.4)",
-              }}
-            >
-              {/* Bluetooth icon */}
-              <svg width="11" height="17" viewBox="0 0 11 17" fill="none" aria-hidden>
-                <path
-                  d="M5.5 15.5 L5.5 1.5 L9.5 5.5 L5.5 8.5 L9.5 12.5 L5.5 15.5"
-                  stroke="#a0f0b6"
-                  strokeWidth="1.6"
-                  strokeLinecap="round"
-                  strokeLinejoin="round"
-                />
-              </svg>
-              <span
-                className="absolute -right-[1px] -top-[1px] w-[8px] h-[8px] rounded-full bg-[#34c759]"
-                style={{ boxShadow: "0 0 6px rgba(52,199,89,0.8)" }}
-              />
-            </span>
-            <div className="flex-1 min-w-0 flex flex-col">
-              <span className="text-[11px] font-medium text-white/65 leading-[14px] tracking-[-0.1px]">
-                LINK 밴드 · 지금 연결됨
-              </span>
-              <span className="text-[13px] font-semibold text-white leading-[17px] tracking-[-0.2px]">
-                {formatTimeAgo(linkBand.lastWornAt)}까지 착용 · {linkBand.lastSessionMinutes}분 세션
-              </span>
-            </div>
-            <span
-              className="shrink-0 text-[10.5px] font-semibold px-[8px] h-[22px] rounded-full flex items-center"
-              style={{
-                background: "rgba(255,255,255,0.12)",
-                color: "rgba(255,255,255,0.9)",
-              }}
-            >
-              기록 {linkBand.recordCount}
-            </span>
-            <ArrowRight opacity={0.55} />
-          </Link>
         </motion.div>
 
         {/* ── Hero "103 연속 명상일" ── */}
@@ -449,13 +418,16 @@ export default function MyPage() {
         {/* 나의 활동 */}
         <Section title="나의 활동">
           <div className="flex flex-col gap-[7px] px-[20px]">
-            {[0, 2].map((start) => (
+            {[0, 2, 4].map((start) => (
               <div key={start} className="flex gap-[7px]">
                 {activityCards.slice(start, start + 2).map((card) => (
                   <motion.button
                     key={card.label}
                     whileTap={{ scale: 0.98 }}
                     transition={softSpring}
+                    onClick={
+                      card.href ? () => router.push(card.href!) : undefined
+                    }
                     className="flex-1 flex items-center pl-[12px] pr-[2px] py-[18px] bg-white rounded-[8px] shadow-[0px_4px_9px_0px_rgba(0,0,0,0.04)]"
                   >
                     <span
@@ -650,11 +622,24 @@ export default function MyPage() {
                   key={item.title}
                   whileTap={{ scale: 0.99 }}
                   transition={softSpring}
+                  onClick={
+                    item.href ? () => router.push(item.href!) : undefined
+                  }
                   className="flex items-center gap-[5px] py-[14px] text-left"
                 >
                   <div className="flex flex-col gap-[4px] w-[288px]">
                     <div className="flex gap-[7px] items-center">
-                      <img src={item.icon} alt="" className="w-[24px] h-[24px]" />
+                      {item.iconNode ? (
+                        <span className="w-[24px] h-[24px] flex items-center justify-center">
+                          {item.iconNode}
+                        </span>
+                      ) : (
+                        <img
+                          src={item.icon}
+                          alt=""
+                          className="w-[24px] h-[24px]"
+                        />
+                      )}
                       <p className="text-[17px] font-medium text-black leading-[22px]">
                         {item.title}
                       </p>
@@ -739,19 +724,19 @@ function StreakRipple() {
       aria-hidden
       className="absolute inset-0 flex items-center justify-center pointer-events-none"
     >
-      {[0, 1, 2].map((i) => (
+      {[0, 1].map((i) => (
         <motion.span
           key={i}
           className="absolute rounded-full"
           style={{
             width: 80,
             height: 80,
-            border: "1px solid rgba(255,255,255,0.22)",
+            border: "1px solid rgba(255,255,255,0.16)",
           }}
-          animate={{ scale: [1, 2.8], opacity: [0.5, 0] }}
+          animate={{ scale: [1, 2.8], opacity: [0, 0.32, 0] }}
           transition={{
-            duration: 2.6,
-            delay: i * 0.85,
+            duration: 3.4,
+            delay: i * 1.7,
             repeat: Infinity,
             ease: "easeOut",
           }}
